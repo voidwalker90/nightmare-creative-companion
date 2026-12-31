@@ -12,7 +12,7 @@ export function resolveBrowserInput(value: string): BrowserNavigation {
       throw new Error("Only HTTP and HTTPS web addresses are supported.");
     }
   } else {
-    url = new URL("https://www.google.com/search");
+    url = new URL("https://duckduckgo.com/");
     url.searchParams.set("q", input);
   }
   return { url: url.toString(), title: url.hostname.replace(/^www\./, "") || "Web" };

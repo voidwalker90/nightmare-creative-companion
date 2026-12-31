@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Bot, Brain, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, Image,
-  LayoutGrid, LogOut, Menu, MessageSquarePlus, MoreHorizontal, Pencil,
-  Search, Settings, Shield, Sparkles, Trash2, Wrench,
+  Bot, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, LogOut, Menu,
+  MessageSquarePlus, Pencil, Plus, Shield, Trash2,
+  Sparkles, Monitor,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,8 +21,13 @@ import { cn } from "@/lib/utils";
 type Conversation = Database["public"]["Tables"]["conversations"]["Row"];
 
 const navItems = [
+  { label: "Desktop", to: "/desktop" as const, icon: Monitor },
   { label: "Home", to: "/home" as const, icon: Home },
+  { label: "AI Chat", to: "/chat" as const, icon: Bot },
+  { label: "NIGHTMARE NEXUS", to: "/nexus" as const, icon: Sparkles },
   { label: "Browser", to: "/browser" as const, icon: Globe2 },
+  { label: "Games", to: "/games" as const, icon: Gamepad2 },
+  { label: "Game Creator", to: "/studio" as const, icon: Sparkles },
 ];
 
 function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, onDelete }: {
@@ -41,13 +46,23 @@ function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, o
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Platform</p>
         <nav className="space-y-1" aria-label="Main navigation">
           {navItems.map((item) => {
-            const active = item.to === "/chat" ? location.pathname.startsWith("/chat") : location.pathname.startsWith(item.to);
+            const active = location.pathname.startsWith(item.to);
             const Icon = item.icon;
             return <Link key={item.to} to={item.to} onClick={onNavigate} className={cn("group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all", active ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--primary)]" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground")}>
               <Icon className={cn("size-4 shrink-0", active && "text-neon")} /><span className="min-w-0 flex-1 truncate">{item.label}</span>{active && <ChevronRight className="size-3 text-neon" />}
             </Link>;
           })}
         </nav>
+        {isAdmin && <Link to="/admin" onClick={onNavigate} className={cn("mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all", location.pathname.startsWith("/admin") ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--primary)]" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground")}><Shield className="size-4" />Administrator</Link>}
+        <div className="mb-2 mt-7 flex items-center justify-between px-3"><p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">AI conversations</p><button onClick={onNewChat} aria-label="Start a new conversation" className="rounded p-1 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"><Plus className="size-4" /></button></div>
+        <div className="space-y-1">
+          {conversations.map((conversation) => <div key={conversation.id} className="group flex items-center gap-1 rounded-lg hover:bg-sidebar-accent/60">
+            <Link to={conversation.model === "nexus" ? "/nexus" : "/chat"} search={{ id: conversation.id }} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-sidebar-foreground"><MessageSquarePlus className="size-3.5 shrink-0" /><span className="truncate">{conversation.title}</span></Link>
+            <button onClick={() => onRename(conversation)} aria-label={`Rename ${conversation.title}`} className="rounded p-1 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100"><Pencil className="size-3.5" /></button>
+            <button onClick={() => onDelete(conversation)} aria-label={`Delete ${conversation.title}`} className="mr-1 rounded p-1 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"><Trash2 className="size-3.5" /></button>
+          </div>)}
+          {!conversations.length && <p className="px-3 py-2 text-xs text-muted-foreground">No conversations yet</p>}
+        </div>
       </div>
       <div className="border-t border-sidebar-border p-3">
         <div className="mb-2 flex items-center gap-3 px-2 py-2">
@@ -63,7 +78,7 @@ function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, o
 }
 
 export function AppShell() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -82,14 +97,15 @@ export function AppShell() {
   const createChat = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to start a conversation.");
-      const { data, error } = await supabase.from("conversations").insert({ user_id: user.id, title: "New transmission" }).select("id").single();
+      const isNexus = location.pathname.startsWith("/nexus");
+      const { data, error } = await supabase.from("conversations").insert({ user_id: user.id, title: "New transmission", model: isNexus ? "nexus" : "nightmare" }).select("id").single();
       if (error) throw error;
-      return data;
+      return { ...data, isNexus };
     },
     onSuccess: async (conversation) => {
       await queryClient.invalidateQueries({ queryKey: ["conversations"] });
       setMobileOpen(false);
-      void navigate({ to: "/home" });
+      void navigate({ to: conversation.isNexus ? "/nexus" : "/chat", search: { id: conversation.id } });
     },
     onError: (error) => toast.error(error.message),
   });

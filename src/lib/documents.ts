@@ -23,7 +23,7 @@ export async function extractDocumentText(file: File) {
   return (await file.text()).slice(0, 120_000);
 }
 
-export async function uploadDocument(file: File, extractedText: string) {
+export async function uploadDocument(file: File, extractedText: string, documentMimeType = file.type) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in to upload documents.");
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
@@ -34,7 +34,7 @@ export async function uploadDocument(file: File, extractedText: string) {
     user_id: user.id,
     storage_path: path,
     name: file.name,
-    mime_type: file.type,
+    mime_type: documentMimeType,
     size_bytes: file.size,
     extracted_text: extractedText,
   }).select().single();
@@ -45,7 +45,7 @@ export async function uploadDocument(file: File, extractedText: string) {
   return data;
 }
 
-export async function deleteDocument(document: DocumentRow) {
+export async function deleteDocument(document: Pick<DocumentRow, "id" | "storage_path">) {
   const { error: storageError } = await supabase.storage.from("documents").remove([document.storage_path]);
   if (storageError) throw storageError;
   const { error } = await supabase.from("documents").delete().eq("id", document.id);

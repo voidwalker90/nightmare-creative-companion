@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type Activity = { id: string; kind: "chat" | "browser" | "game"; title: string; detail: string; date: string; conversationId: string | null };
+type Activity = { id: string; kind: "chat" | "browser" | "game"; title: string; detail: string; date: string; conversationId: string | null; assistant: "nexus" | "nightmare" };
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({ meta: [
@@ -33,7 +33,7 @@ function HomePage() {
     queryFn: async (): Promise<Activity[]> => {
       if (!user) return [];
       const [conversations, history, games] = await Promise.all([
-        supabase.from("conversations").select("id, title, last_message_at").order("last_message_at", { ascending: false }).limit(5),
+        supabase.from("conversations").select("id, title, last_message_at, model").order("last_message_at", { ascending: false }).limit(5),
         supabase.from("browser_history").select("id, title, url, visited_at").order("visited_at", { ascending: false }).limit(5),
         supabase.from("game_progress").select("id, game_slug, last_played_at").not("last_played_at", "is", null).order("last_played_at", { ascending: false }).limit(5),
       ]);
@@ -41,9 +41,9 @@ function HomePage() {
       if (history.error) throw history.error;
       if (games.error) throw games.error;
       return [
-        ...conversations.data.map((item): Activity => ({ id: item.id, kind: "chat", title: item.title, detail: "AI conversation", date: item.last_message_at, conversationId: item.id })),
-        ...history.data.map((item): Activity => ({ id: item.id, kind: "browser", title: item.title, detail: item.url, date: item.visited_at, conversationId: null })),
-        ...games.data.map((item): Activity => ({ id: item.id, kind: "game", title: item.game_slug.replaceAll("-", " "), detail: "Recently played", date: item.last_played_at ?? "", conversationId: null })),
+        ...conversations.data.map((item): Activity => ({ id: item.id, kind: "chat", title: item.title, detail: item.model === "nexus" ? "NIGHTMARE NEXUS conversation" : "NIGHTMARE AI conversation", date: item.last_message_at, conversationId: item.id, assistant: item.model === "nexus" ? "nexus" : "nightmare" })),
+        ...history.data.map((item): Activity => ({ id: item.id, kind: "browser", title: item.title, detail: item.url, date: item.visited_at, conversationId: null, assistant: "nightmare" })),
+        ...games.data.map((item): Activity => ({ id: item.id, kind: "game", title: item.game_slug.replaceAll("-", " "), detail: "Recently played", date: item.last_played_at ?? "", conversationId: null, assistant: "nightmare" })),
       ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
     },
   });
@@ -52,7 +52,8 @@ function HomePage() {
     event.preventDefault();
     const value = query.trim();
     if (!value) return;
-    void navigate({ to: "/browser", search: { q: value } });
+    if (mode === "ai") void navigate({ to: "/chat", search: { q: value } });
+    else void navigate({ to: "/browser", search: { q: value } });
   }
 
   return <div className="neon-scrollbar flex-1 overflow-y-auto">
@@ -78,7 +79,11 @@ function HomePage() {
       <div className="mb-5 flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[0.22em] text-neon">Quick access</p><h2 className="mt-1 font-display text-lg font-semibold">Choose your destination</h2></div></div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
+          { to: "/chat" as const, icon: Bot, title: "NIGHTMARE AI", text: "Streaming chat, coding & file analysis", color: "text-neon" },
+          { to: "/nexus" as const, icon: Sparkles, title: "NIGHTMARE NEXUS", text: "Independent second AI and dual-pass collaboration", color: "text-violet" },
           { to: "/browser" as const, icon: Globe2, title: "Browser", text: "Tabs, bookmarks & web search", color: "text-violet" },
+          { to: "/games" as const, icon: Gamepad2, title: "Gaming grid", text: "Playable games, favorites & scores", color: "text-success" },
+          { to: "/studio" as const, icon: Wrench, title: "Game Creator", text: "Generate, edit, save, publish and play games", color: "text-neon" },
         ].map((item) => <Link key={item.to} to={item.to} className="glass-panel group rounded-2xl p-5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_30px_color-mix(in_oklab,var(--primary)_10%,transparent)]"><div className={cn("mb-5 flex size-11 items-center justify-center rounded-xl bg-background/70", item.color)}><item.icon className="size-5" /></div><div className="flex items-center justify-between"><h3 className="font-display text-sm font-semibold">{item.title}</h3><ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neon" /></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{item.text}</p></Link>)}
       </div>
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -95,5 +100,6 @@ function ActivityRow({ activity }: { activity: Activity }) {
   const Icon = activity.kind === "chat" ? Bot : activity.kind === "browser" ? Globe2 : Gamepad2;
   const content = <><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background/70 text-muted-foreground"><Icon className="size-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm capitalize">{activity.title}</p><p className="truncate text-xs text-muted-foreground">{activity.detail}</p></div><span className="shrink-0 text-[10px] text-muted-foreground">{activity.date ? new Date(activity.date).toLocaleDateString() : ""}</span></>;
   if (activity.kind === "browser") return <Link to="/browser" className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-background/60">{content}</Link>;
+  if (activity.kind === "chat" && activity.conversationId) return <Link to={activity.assistant === "nexus" ? "/nexus" : "/chat"} search={{ id: activity.conversationId }} className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-background/60">{content}</Link>;
   return <div className="flex items-center gap-3 rounded-xl p-3">{content}</div>;
 }

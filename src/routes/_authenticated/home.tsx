@@ -52,8 +52,7 @@ function HomePage() {
     event.preventDefault();
     const value = query.trim();
     if (!value) return;
-    if (mode === "ai") void navigate({ to: "/chat", search: { prompt: value } });
-    else void navigate({ to: "/browser", search: { q: value } });
+    void navigate({ to: "/browser", search: { q: value } });
   }
 
   return <div className="neon-scrollbar flex-1 overflow-y-auto">
@@ -80,16 +79,13 @@ function HomePage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { to: "/browser" as const, icon: Globe2, title: "Browser", text: "Tabs, bookmarks & web search", color: "text-violet" },
-          { to: "/chat" as const, icon: Bot, title: "NIGHTMARE AI", text: "Streaming neural intelligence", color: "text-neon" },
-          { to: "/games" as const, icon: Gamepad2, title: "Games", text: "Playable arcade & puzzles", color: "text-success" },
-          { to: "/studio" as const, icon: Image, title: "Creation Studio", text: "Images, code & digital worlds", color: "text-warning" },
         ].map((item) => <Link key={item.to} to={item.to} className="glass-panel group rounded-2xl p-5 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_30px_color-mix(in_oklab,var(--primary)_10%,transparent)]"><div className={cn("mb-5 flex size-11 items-center justify-center rounded-xl bg-background/70", item.color)}><item.icon className="size-5" /></div><div className="flex items-center justify-between"><h3 className="font-display text-sm font-semibold">{item.title}</h3><ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neon" /></div><p className="mt-2 text-xs leading-5 text-muted-foreground">{item.text}</p></Link>)}
       </div>
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <section className="glass-panel rounded-2xl p-5 sm:p-6"><div className="mb-5 flex items-center justify-between"><div className="flex items-center gap-2"><History className="size-4 text-neon" /><h2 className="font-display text-sm font-semibold">Recent activity</h2></div><Clock3 className="size-4 text-muted-foreground" /></div>
           <div className="space-y-1">{activity.map((item) => <ActivityRow key={`${item.kind}-${item.id}`} activity={item} />)}{isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Loading your activity…</p>}{!isLoading && !activity.length && <div className="py-8 text-center"><p className="text-sm text-muted-foreground">Your activity timeline is ready.</p><p className="mt-1 text-xs text-muted-foreground">Start a chat, browse a site, or play a game.</p></div>}</div>
         </section>
-        <section className="glass-panel relative overflow-hidden rounded-2xl p-6"><div className="absolute -right-10 -top-10 size-40 rounded-full bg-primary/10 blur-3xl" /><Bot className="size-8 text-neon" /><h2 className="mt-5 font-display text-lg font-semibold">Your AI copilot</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Research with live web search, analyze documents, write code, and build games with a real streaming AI.</p><Link to="/chat" className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-neon hover:underline">Open NIGHTMARE AI <ArrowUpRight className="size-4" /></Link><div className="mt-6 flex gap-2"><Link to="/tools" className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground"><Wrench className="mr-1 inline size-3" /> Tools</Link><Link to="/memory" className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground">Memory</Link></div></section>
+
       </div>
     </div>
   </div>;
@@ -98,6 +94,6 @@ function HomePage() {
 function ActivityRow({ activity }: { activity: Activity }) {
   const Icon = activity.kind === "chat" ? Bot : activity.kind === "browser" ? Globe2 : Gamepad2;
   const content = <><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background/70 text-muted-foreground"><Icon className="size-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm capitalize">{activity.title}</p><p className="truncate text-xs text-muted-foreground">{activity.detail}</p></div><span className="shrink-0 text-[10px] text-muted-foreground">{activity.date ? new Date(activity.date).toLocaleDateString() : ""}</span></>;
-  if (activity.kind === "chat" && activity.conversationId) return <Link to="/chat/$conversationId" params={{ conversationId: activity.conversationId }} className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-background/60">{content}</Link>;
-  return <Link to={activity.kind === "browser" ? "/browser" : "/games"} className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-background/60">{content}</Link>;
+  if (activity.kind === "browser") return <Link to="/browser" className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-background/60">{content}</Link>;
+  return <div className="flex items-center gap-3 rounded-xl p-3">{content}</div>;
 }

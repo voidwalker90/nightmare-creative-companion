@@ -38,11 +38,10 @@ function BrowserPage() {
   const queryClient = useQueryClient();
   const [browser, setBrowser] = useState(() => { const tab = makeTab(q); return { tabs: [tab], activeId: tab.id }; });
   const [panel, setPanel] = useState<Panel>(null);
-  const active = browser.tabs.find((tab) => tab.id === browser.activeId) ?? browser.tabs[0];
+  const active = browser.tabs.find((tab) => tab.id === browser.activeId) ?? browser.tabs[0] ?? makeTab();
   const { data: bookmarks = [] } = useQuery({ queryKey: ["bookmarks", user?.id], enabled: Boolean(user), queryFn: async () => { const { data, error } = await supabase.from("bookmarks").select("*").order("created_at", { ascending: false }); if (error) throw error; return data; } });
   const { data: history = [] } = useQuery({ queryKey: ["browser-history", user?.id], enabled: Boolean(user), queryFn: async () => { const { data, error } = await supabase.from("browser_history").select("*").order("visited_at", { ascending: false }).limit(60); if (error) throw error; return data; } });
 
-  if (!active) return null;
 
   function updateActive(update: (tab: Tab) => Tab) {
     setBrowser((current) => ({ ...current, tabs: current.tabs.map((tab) => tab.id === current.activeId ? update(tab) : tab) }));

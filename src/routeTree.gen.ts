@@ -12,10 +12,29 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAnimeRouteImport } from './routes/_authenticated/anime'
+import { Route as AuthenticatedAppCreatorRouteImport } from './routes/_authenticated/app-creator'
+import { Route as AuthenticatedAppStoreRouteImport } from './routes/_authenticated/app-store'
 import { Route as AuthenticatedBrowserRouteImport } from './routes/_authenticated/browser'
+import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedDesktopRouteImport } from './routes/_authenticated/desktop'
+import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/files'
+import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedMoviesRouteImport } from './routes/_authenticated/movies'
+import { Route as AuthenticatedNexusRouteImport } from './routes/_authenticated/nexus'
+import { Route as AuthenticatedRobloxPlayerRouteImport } from './routes/_authenticated/roblox-player'
+import { Route as AuthenticatedRobloxStudioRouteImport } from './routes/_authenticated/roblox-studio'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as ApiImageRouteImport } from './routes/api/image'
 import { Route as ApiAiStreamRouteImport } from './routes/api/ai/stream'
+import { Route as ApiAppsGenerateRouteImport } from './routes/api/apps/generate'
+import { Route as ApiCatalogAnimeRouteImport } from './routes/api/catalog/anime'
+import { Route as ApiCatalogAppsRouteImport } from './routes/api/catalog/apps'
+import { Route as ApiCatalogMoviesRouteImport } from './routes/api/catalog/movies'
+import { Route as ApiGamesGenerateRouteImport } from './routes/api/games/generate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,14 +50,86 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAnimeRoute = AuthenticatedAnimeRouteImport.update({
+  id: '/anime',
+  path: '/anime',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAppCreatorRoute = AuthenticatedAppCreatorRouteImport.update({
+  id: '/app-creator',
+  path: '/app-creator',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAppStoreRoute = AuthenticatedAppStoreRouteImport.update({
+  id: '/app-store',
+  path: '/app-store',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedBrowserRoute = AuthenticatedBrowserRouteImport.update({
   id: '/browser',
   path: '/browser',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDesktopRoute = AuthenticatedDesktopRouteImport.update({
+  id: '/desktop',
+  path: '/desktop',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFilesRoute = AuthenticatedFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
+  id: '/games',
+  path: '/games',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMoviesRoute = AuthenticatedMoviesRouteImport.update({
+  id: '/movies',
+  path: '/movies',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedNexusRoute = AuthenticatedNexusRouteImport.update({
+  id: '/nexus',
+  path: '/nexus',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRobloxPlayerRoute =
+  AuthenticatedRobloxPlayerRouteImport.update({
+    id: '/roblox-player',
+    path: '/roblox-player',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRobloxStudioRoute =
+  AuthenticatedRobloxStudioRouteImport.update({
+    id: '/roblox-studio',
+    path: '/roblox-studio',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const ApiImageRoute = ApiImageRouteImport.update({
@@ -51,59 +142,198 @@ const ApiAiStreamRoute = ApiAiStreamRouteImport.update({
   path: '/api/ai/stream',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAppsGenerateRoute = ApiAppsGenerateRouteImport.update({
+  id: '/api/apps/generate',
+  path: '/api/apps/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogAnimeRoute = ApiCatalogAnimeRouteImport.update({
+  id: '/api/catalog/anime',
+  path: '/api/catalog/anime',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogAppsRoute = ApiCatalogAppsRouteImport.update({
+  id: '/api/catalog/apps',
+  path: '/api/catalog/apps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogMoviesRoute = ApiCatalogMoviesRouteImport.update({
+  id: '/api/catalog/movies',
+  path: '/api/catalog/movies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGamesGenerateRoute = ApiGamesGenerateRouteImport.update({
+  id: '/api/games/generate',
+  path: '/api/games/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/anime': typeof AuthenticatedAnimeRoute
+  '/app-creator': typeof AuthenticatedAppCreatorRoute
+  '/app-store': typeof AuthenticatedAppStoreRoute
   '/browser': typeof AuthenticatedBrowserRoute
+  '/chat': typeof AuthenticatedChatRoute
+  '/desktop': typeof AuthenticatedDesktopRoute
+  '/files': typeof AuthenticatedFilesRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/movies': typeof AuthenticatedMoviesRoute
+  '/nexus': typeof AuthenticatedNexusRoute
+  '/roblox-player': typeof AuthenticatedRobloxPlayerRoute
+  '/roblox-studio': typeof AuthenticatedRobloxStudioRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/api/image': typeof ApiImageRoute
   '/api/ai/stream': typeof ApiAiStreamRoute
+  '/api/apps/generate': typeof ApiAppsGenerateRoute
+  '/api/catalog/anime': typeof ApiCatalogAnimeRoute
+  '/api/catalog/apps': typeof ApiCatalogAppsRoute
+  '/api/catalog/movies': typeof ApiCatalogMoviesRoute
+  '/api/games/generate': typeof ApiGamesGenerateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/anime': typeof AuthenticatedAnimeRoute
+  '/app-creator': typeof AuthenticatedAppCreatorRoute
+  '/app-store': typeof AuthenticatedAppStoreRoute
   '/browser': typeof AuthenticatedBrowserRoute
+  '/chat': typeof AuthenticatedChatRoute
+  '/desktop': typeof AuthenticatedDesktopRoute
+  '/files': typeof AuthenticatedFilesRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/movies': typeof AuthenticatedMoviesRoute
+  '/nexus': typeof AuthenticatedNexusRoute
+  '/roblox-player': typeof AuthenticatedRobloxPlayerRoute
+  '/roblox-studio': typeof AuthenticatedRobloxStudioRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/api/image': typeof ApiImageRoute
   '/api/ai/stream': typeof ApiAiStreamRoute
+  '/api/apps/generate': typeof ApiAppsGenerateRoute
+  '/api/catalog/anime': typeof ApiCatalogAnimeRoute
+  '/api/catalog/apps': typeof ApiCatalogAppsRoute
+  '/api/catalog/movies': typeof ApiCatalogMoviesRoute
+  '/api/games/generate': typeof ApiGamesGenerateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/anime': typeof AuthenticatedAnimeRoute
+  '/_authenticated/app-creator': typeof AuthenticatedAppCreatorRoute
+  '/_authenticated/app-store': typeof AuthenticatedAppStoreRoute
   '/_authenticated/browser': typeof AuthenticatedBrowserRoute
+  '/_authenticated/chat': typeof AuthenticatedChatRoute
+  '/_authenticated/desktop': typeof AuthenticatedDesktopRoute
+  '/_authenticated/files': typeof AuthenticatedFilesRoute
+  '/_authenticated/games': typeof AuthenticatedGamesRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/movies': typeof AuthenticatedMoviesRoute
+  '/_authenticated/nexus': typeof AuthenticatedNexusRoute
+  '/_authenticated/roblox-player': typeof AuthenticatedRobloxPlayerRoute
+  '/_authenticated/roblox-studio': typeof AuthenticatedRobloxStudioRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/api/image': typeof ApiImageRoute
   '/api/ai/stream': typeof ApiAiStreamRoute
+  '/api/apps/generate': typeof ApiAppsGenerateRoute
+  '/api/catalog/anime': typeof ApiCatalogAnimeRoute
+  '/api/catalog/apps': typeof ApiCatalogAppsRoute
+  '/api/catalog/movies': typeof ApiCatalogMoviesRoute
+  '/api/games/generate': typeof ApiGamesGenerateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/reset-password'
+    | '/admin'
+    | '/anime'
+    | '/app-creator'
+    | '/app-store'
     | '/browser'
+    | '/chat'
+    | '/desktop'
+    | '/files'
+    | '/games'
     | '/home'
+    | '/movies'
+    | '/nexus'
+    | '/roblox-player'
+    | '/roblox-studio'
+    | '/settings'
+    | '/studio'
     | '/api/image'
     | '/api/ai/stream'
+    | '/api/apps/generate'
+    | '/api/catalog/anime'
+    | '/api/catalog/apps'
+    | '/api/catalog/movies'
+    | '/api/games/generate'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/reset-password'
+    | '/admin'
+    | '/anime'
+    | '/app-creator'
+    | '/app-store'
     | '/browser'
+    | '/chat'
+    | '/desktop'
+    | '/files'
+    | '/games'
     | '/home'
+    | '/movies'
+    | '/nexus'
+    | '/roblox-player'
+    | '/roblox-studio'
+    | '/settings'
+    | '/studio'
     | '/api/image'
     | '/api/ai/stream'
+    | '/api/apps/generate'
+    | '/api/catalog/anime'
+    | '/api/catalog/apps'
+    | '/api/catalog/movies'
+    | '/api/games/generate'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/reset-password'
+    | '/_authenticated/admin'
+    | '/_authenticated/anime'
+    | '/_authenticated/app-creator'
+    | '/_authenticated/app-store'
     | '/_authenticated/browser'
+    | '/_authenticated/chat'
+    | '/_authenticated/desktop'
+    | '/_authenticated/files'
+    | '/_authenticated/games'
     | '/_authenticated/home'
+    | '/_authenticated/movies'
+    | '/_authenticated/nexus'
+    | '/_authenticated/roblox-player'
+    | '/_authenticated/roblox-studio'
+    | '/_authenticated/settings'
+    | '/_authenticated/studio'
     | '/api/image'
     | '/api/ai/stream'
+    | '/api/apps/generate'
+    | '/api/catalog/anime'
+    | '/api/catalog/apps'
+    | '/api/catalog/movies'
+    | '/api/games/generate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -112,6 +342,11 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiImageRoute: typeof ApiImageRoute
   ApiAiStreamRoute: typeof ApiAiStreamRoute
+  ApiAppsGenerateRoute: typeof ApiAppsGenerateRoute
+  ApiCatalogAnimeRoute: typeof ApiCatalogAnimeRoute
+  ApiCatalogAppsRoute: typeof ApiCatalogAppsRoute
+  ApiCatalogMoviesRoute: typeof ApiCatalogMoviesRoute
+  ApiGamesGenerateRoute: typeof ApiGamesGenerateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +372,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/anime': {
+      id: '/_authenticated/anime'
+      path: '/anime'
+      fullPath: '/anime'
+      preLoaderRoute: typeof AuthenticatedAnimeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/app-creator': {
+      id: '/_authenticated/app-creator'
+      path: '/app-creator'
+      fullPath: '/app-creator'
+      preLoaderRoute: typeof AuthenticatedAppCreatorRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/app-store': {
+      id: '/_authenticated/app-store'
+      path: '/app-store'
+      fullPath: '/app-store'
+      preLoaderRoute: typeof AuthenticatedAppStoreRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/browser': {
       id: '/_authenticated/browser'
       path: '/browser'
@@ -144,11 +407,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBrowserRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/chat': {
+      id: '/_authenticated/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/desktop': {
+      id: '/_authenticated/desktop'
+      path: '/desktop'
+      fullPath: '/desktop'
+      preLoaderRoute: typeof AuthenticatedDesktopRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/files': {
+      id: '/_authenticated/files'
+      path: '/files'
+      fullPath: '/files'
+      preLoaderRoute: typeof AuthenticatedFilesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/games': {
+      id: '/_authenticated/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof AuthenticatedGamesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/home': {
       id: '/_authenticated/home'
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/movies': {
+      id: '/_authenticated/movies'
+      path: '/movies'
+      fullPath: '/movies'
+      preLoaderRoute: typeof AuthenticatedMoviesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/nexus': {
+      id: '/_authenticated/nexus'
+      path: '/nexus'
+      fullPath: '/nexus'
+      preLoaderRoute: typeof AuthenticatedNexusRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/roblox-player': {
+      id: '/_authenticated/roblox-player'
+      path: '/roblox-player'
+      fullPath: '/roblox-player'
+      preLoaderRoute: typeof AuthenticatedRobloxPlayerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/roblox-studio': {
+      id: '/_authenticated/roblox-studio'
+      path: '/roblox-studio'
+      fullPath: '/roblox-studio'
+      preLoaderRoute: typeof AuthenticatedRobloxStudioRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/studio': {
+      id: '/_authenticated/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/api/image': {
@@ -165,17 +498,80 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/apps/generate': {
+      id: '/api/apps/generate'
+      path: '/api/apps/generate'
+      fullPath: '/api/apps/generate'
+      preLoaderRoute: typeof ApiAppsGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/anime': {
+      id: '/api/catalog/anime'
+      path: '/api/catalog/anime'
+      fullPath: '/api/catalog/anime'
+      preLoaderRoute: typeof ApiCatalogAnimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/apps': {
+      id: '/api/catalog/apps'
+      path: '/api/catalog/apps'
+      fullPath: '/api/catalog/apps'
+      preLoaderRoute: typeof ApiCatalogAppsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/movies': {
+      id: '/api/catalog/movies'
+      path: '/api/catalog/movies'
+      fullPath: '/api/catalog/movies'
+      preLoaderRoute: typeof ApiCatalogMoviesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/games/generate': {
+      id: '/api/games/generate'
+      path: '/api/games/generate'
+      fullPath: '/api/games/generate'
+      preLoaderRoute: typeof ApiGamesGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAnimeRoute: typeof AuthenticatedAnimeRoute
+  AuthenticatedAppCreatorRoute: typeof AuthenticatedAppCreatorRoute
+  AuthenticatedAppStoreRoute: typeof AuthenticatedAppStoreRoute
   AuthenticatedBrowserRoute: typeof AuthenticatedBrowserRoute
+  AuthenticatedChatRoute: typeof AuthenticatedChatRoute
+  AuthenticatedDesktopRoute: typeof AuthenticatedDesktopRoute
+  AuthenticatedFilesRoute: typeof AuthenticatedFilesRoute
+  AuthenticatedGamesRoute: typeof AuthenticatedGamesRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedMoviesRoute: typeof AuthenticatedMoviesRoute
+  AuthenticatedNexusRoute: typeof AuthenticatedNexusRoute
+  AuthenticatedRobloxPlayerRoute: typeof AuthenticatedRobloxPlayerRoute
+  AuthenticatedRobloxStudioRoute: typeof AuthenticatedRobloxStudioRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAnimeRoute: AuthenticatedAnimeRoute,
+  AuthenticatedAppCreatorRoute: AuthenticatedAppCreatorRoute,
+  AuthenticatedAppStoreRoute: AuthenticatedAppStoreRoute,
   AuthenticatedBrowserRoute: AuthenticatedBrowserRoute,
+  AuthenticatedChatRoute: AuthenticatedChatRoute,
+  AuthenticatedDesktopRoute: AuthenticatedDesktopRoute,
+  AuthenticatedFilesRoute: AuthenticatedFilesRoute,
+  AuthenticatedGamesRoute: AuthenticatedGamesRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedMoviesRoute: AuthenticatedMoviesRoute,
+  AuthenticatedNexusRoute: AuthenticatedNexusRoute,
+  AuthenticatedRobloxPlayerRoute: AuthenticatedRobloxPlayerRoute,
+  AuthenticatedRobloxStudioRoute: AuthenticatedRobloxStudioRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -188,6 +584,11 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiImageRoute: ApiImageRoute,
   ApiAiStreamRoute: ApiAiStreamRoute,
+  ApiAppsGenerateRoute: ApiAppsGenerateRoute,
+  ApiCatalogAnimeRoute: ApiCatalogAnimeRoute,
+  ApiCatalogAppsRoute: ApiCatalogAppsRoute,
+  ApiCatalogMoviesRoute: ApiCatalogMoviesRoute,
+  ApiGamesGenerateRoute: ApiGamesGenerateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -35,7 +35,7 @@ export async function streamAI(request: AIStreamRequest, callbacks: StreamCallba
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${await accessToken()}` },
     body: JSON.stringify(request),
-    signal: callbacks.signal,
+    ...(callbacks.signal ? { signal: callbacks.signal } : {}),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;

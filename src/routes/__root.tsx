@@ -7,7 +7,7 @@ import { AuthProvider } from "@/components/auth-provider";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
-  return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><h1 className="font-display text-7xl font-bold text-primary">404</h1><h2 className="mt-4 text-xl font-semibold text-foreground">Signal not found</h2><p className="mt-2 text-sm text-muted-foreground">This coordinate does not exist in the NIGHTMARE network.</p><Link to="/chat" className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Return to workspace</Link></div></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><h1 className="font-display text-7xl font-bold text-primary">404</h1><h2 className="mt-4 text-xl font-semibold text-foreground">Signal not found</h2><p className="mt-2 text-sm text-muted-foreground">This coordinate does not exist in the NIGHTMARE network.</p><Link to="/home" className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Return to workspace</Link></div></div>;
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {

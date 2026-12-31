@@ -14,6 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      bookmarks: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookmarks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      browser_history: {
+        Row: {
+          id: string
+          title: string
+          url: string
+          user_id: string
+          visited_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          title: string
+          url: string
+          user_id: string
+          visited_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          url?: string
+          user_id?: string
+          visited_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "browser_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           created_at: string
@@ -88,6 +154,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_progress: {
+        Row: {
+          best_score: number
+          created_at: string
+          favorite: boolean
+          game_slug: string
+          id: string
+          last_played_at: string | null
+          plays: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_score?: number
+          created_at?: string
+          favorite?: boolean
+          game_slug: string
+          id?: string
+          last_played_at?: string | null
+          plays?: number
+          user_id: string
+        }
+        Update: {
+          best_score?: number
+          created_at?: string
+          favorite?: boolean
+          game_slug?: string
+          id?: string
+          last_played_at?: string | null
+          plays?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_progress_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"

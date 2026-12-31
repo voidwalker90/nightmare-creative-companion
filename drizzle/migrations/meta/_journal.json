@@ -15,6 +15,13 @@
       "when": 1798311528338,
       "tag": "0001_secure_document_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798676130725,
+      "tag": "0002_add_browser_and_game_progress",
+      "breakpoints": true
     }
   ]
 }

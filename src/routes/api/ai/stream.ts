@@ -99,8 +99,8 @@ export const Route = createFileRoute("/api/ai/stream")({
                   send({ type: "tool", tool: "web_search", status: "completed" });
                 } else if (event.type === "response.completed") {
                   completed = true;
-                  usage = event.response.usage;
-                } else if (event.type === "response.failed" || event.type === "response.incomplete" || event.type === "error") {
+                  usage = event.response.usage ?? undefined;
+                } else if (event.type === "response.incomplete") {
                   throw new Error("The model did not complete the response.");
                 }
               }

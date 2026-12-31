@@ -26,15 +26,15 @@ export const getAdminDashboard = createServerFn({ method: "GET" })
     if (authUsers.error) throw authUsers.error;
     const emailById = new Map(authUsers.data.users.map((user) => [user.id, user.email ?? ""]));
     return {
-      users: profiles.data.map((profile) => ({
+      users: (profiles.data ?? []).map((profile) => ({
         id: profile.id,
         displayName: profile.display_name,
         email: emailById.get(profile.id) ?? "",
         suspended: Boolean(profile.suspended_at),
         createdAt: profile.created_at,
-        role: roles.data.some((role) => role.user_id === profile.id && role.role === "admin") ? "admin" : "user",
+        role: (roles.data ?? []).some((role) => role.user_id === profile.id && role.role === "admin") ? "admin" : "user",
       })),
-      usage: usage.data,
+      usage: usage.data ?? [],
       settings: settings.data,
       monitoring: {
         database: "online",

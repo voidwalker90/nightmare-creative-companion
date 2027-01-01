@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Bot, Clock3, Gamepad2, Globe2, History, Image, Search, Sparkles, Wrench } from "lucide-react";
+import { ArrowUpRight, Bot, Clock3, Gamepad2, Globe2, History, Image, MessageSquare, Search, Sparkles, Wrench } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/components/auth-provider";
@@ -79,7 +79,7 @@ function HomePage() {
       <div className="mb-5 flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[0.22em] text-neon">Quick access</p><h2 className="mt-1 font-display text-lg font-semibold">Choose your destination</h2></div></div>
       <div className="nightmare-dashboard-quick-access grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { to: "/chat" as const, icon: Bot, title: "NIGHTMARE AI", text: "Streaming chat, coding & file analysis", color: "text-neon" },
+          { to: "/chat" as const, icon: MessageSquare, title: "CHAT", text: "NIGHTMARE AI conversations, coding & file analysis", color: "text-neon" },
           { to: "/nexus" as const, icon: Sparkles, title: "NIGHTMARE NEXUS", text: "Independent second AI and dual-pass collaboration", color: "text-violet" },
           { to: "/browser" as const, icon: Globe2, title: "Browser", text: "Tabs, bookmarks & web search", color: "text-violet" },
           { to: "/games" as const, icon: Gamepad2, title: "Gaming grid", text: "Playable games, favorites & scores", color: "text-success" },

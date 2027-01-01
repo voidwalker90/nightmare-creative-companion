@@ -27,7 +27,7 @@ function ResetPassword() {
     setLoading(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Password updated");
-    void navigate({ to: "/home" });
+    void navigate({ to: "/desktop" });
   };
   return <div className="flex min-h-screen items-center justify-center bg-background p-5"><div className="glass-panel neon-border w-full max-w-md rounded-2xl p-8"><BrandLockup className="mb-8" /><h1 className="font-display text-2xl font-semibold">Set a new password</h1><p className="mt-2 text-sm text-muted-foreground">Use a unique password for your private workspace.</p>{valid ? <form className="mt-6 space-y-4" onSubmit={submit}><div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required /></div><div className="space-y-2"><Label htmlFor="confirm-password">Confirm password</Label><Input id="confirm-password" type="password" minLength={6} value={confirm} onChange={(event) => setConfirm(event.target.value)} required /></div><Button className="w-full" disabled={loading}>{loading ? "Updating…" : "Update password"}</Button></form> : <p className="mt-6 text-sm text-muted-foreground">Open this page from the recovery link in your email.</p>}</div></div>;
 }

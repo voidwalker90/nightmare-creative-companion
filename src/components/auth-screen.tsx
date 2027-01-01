@@ -116,7 +116,7 @@ export function AuthScreen() {
     setError("");
     try {
       const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/desktop`,
       });
       if (result.error) setError(result.error.message);
     } catch (caught) {

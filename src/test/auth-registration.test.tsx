@@ -5,6 +5,7 @@ import { rememberAccount } from "@/lib/remembered-accounts";
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   signUp: vi.fn(),
+  signInWithOAuth: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -16,7 +17,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 vi.mock("@/integrations/lovable", () => ({
-  lovable: { auth: { signInWithOAuth: vi.fn() } },
+  lovable: { auth: { signInWithOAuth: mocks.signInWithOAuth } },
 }));
 
 import { AuthScreen } from "@/components/auth-screen";
@@ -39,6 +40,8 @@ describe("email registration", () => {
   beforeEach(() => {
     mocks.navigate.mockReset();
     mocks.signUp.mockReset();
+    mocks.signInWithOAuth.mockReset();
+    mocks.signInWithOAuth.mockResolvedValue({ tokens: null, error: null, redirected: true });
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -49,6 +52,16 @@ describe("email registration", () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it("returns Google OAuth callbacks to the desktop route", () => {
+    render(<AuthScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    expect(mocks.signInWithOAuth).toHaveBeenCalledWith("google", {
+      redirect_uri: `${window.location.origin}/desktop`,
+    });
+  });
 
   it("creates the account with the username and opens the dashboard when Supabase returns a session", async () => {
     mocks.signUp.mockResolvedValue({

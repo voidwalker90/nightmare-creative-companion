@@ -99,7 +99,7 @@ export function AuthScreen() {
           );
           return;
         }
-        await navigate({ to: "/home" });
+        await navigate({ to: "/desktop" });
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;

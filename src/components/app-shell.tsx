@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Bot, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, LogOut, Menu,
+  MessageSquare, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, LogOut, Menu,
   MessageSquarePlus, Pencil, Plus, Shield, Trash2,
   Sparkles, Monitor, Tv, Film, Store, Smartphone,
 } from "lucide-react";
@@ -23,7 +23,7 @@ type Conversation = Database["public"]["Tables"]["conversations"]["Row"];
 const navItems = [
   { label: "Desktop", to: "/desktop" as const, icon: Monitor },
   { label: "Home", to: "/home" as const, icon: Home },
-  { label: "AI Chat", to: "/chat" as const, icon: Bot },
+  { label: "CHAT", to: "/chat" as const, icon: MessageSquare },
   { label: "NIGHTMARE NEXUS", to: "/nexus" as const, icon: Sparkles },
   { label: "Browser", to: "/browser" as const, icon: Globe2 },
   { label: "Games", to: "/games" as const, icon: Gamepad2 },

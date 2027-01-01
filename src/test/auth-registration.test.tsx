@@ -59,7 +59,7 @@ describe("email registration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/home" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/desktop" }));
     expect(mocks.signUp).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "user@example.com",

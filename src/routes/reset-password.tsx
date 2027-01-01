@@ -44,7 +44,7 @@ function ResetPassword() {
       return;
     }
     toast.success("Password updated");
-    void navigate({ to: "/home" });
+    void navigate({ to: "/desktop" });
   };
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-5">

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -20,11 +21,16 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function readProfile(userId: string | undefined): Promise<ProfileState> {
   if (!userId) return { profile: null, isAdmin: false };
-  const [{ data: profile }, { data: roles }] = await Promise.all([
+  const [profileResult, rolesResult] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", userId),
   ]);
-  return { profile: profile ?? null, isAdmin: roles?.some((role) => role.role === "admin") ?? false };
+  if (profileResult.error) throw profileResult.error;
+  if (rolesResult.error) throw rolesResult.error;
+  return {
+    profile: profileResult.data ?? null,
+    isAdmin: rolesResult.data.some((role) => role.role === "admin"),
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -32,38 +38,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const profileRequest = useRef(0);
 
   const refreshProfile = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    const next = await readProfile(data.session?.user.id);
-    setProfile(next.profile);
-    setIsAdmin(next.isAdmin);
+    const requestId = ++profileRequest.current;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      const next = await readProfile(data.session?.user.id);
+      if (requestId !== profileRequest.current) return;
+      setProfile(next.profile);
+      setIsAdmin(next.isAdmin);
+    } catch (error) {
+      if (requestId !== profileRequest.current) return;
+      console.error("[NIGHTMARE Auth] Could not refresh the account profile.", error);
+      setProfile(null);
+      setIsAdmin(false);
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
-    const initialize = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!active) return;
-      setSession(data.session);
-      const next = await readProfile(data.session?.user.id);
-      if (!active) return;
-      setProfile(next.profile);
-      setIsAdmin(next.isAdmin);
-      setLoading(false);
+    const applySession = async (nextSession: Session | null, requestId: number) => {
+      try {
+        const next = await readProfile(nextSession?.user.id);
+        if (!active || requestId !== profileRequest.current) return;
+        setProfile(next.profile);
+        setIsAdmin(next.isAdmin);
+      } catch (error) {
+        if (!active || requestId !== profileRequest.current) return;
+        console.error("[NIGHTMARE Auth] Could not load the account profile.", error);
+        setProfile(null);
+        setIsAdmin(false);
+      } finally {
+        if (active && requestId === profileRequest.current) setLoading(false);
+      }
     };
-    void initialize();
+
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      const requestId = ++profileRequest.current;
       setSession(nextSession);
+      setLoading(true);
       setTimeout(() => {
-        void readProfile(nextSession?.user.id).then((next) => {
-          if (!active) return;
-          setProfile(next.profile);
-          setIsAdmin(next.isAdmin);
-          setLoading(false);
-        });
+        void applySession(nextSession, requestId);
       }, 0);
     });
+
+    const initialize = async () => {
+      const requestId = profileRequest.current;
+      try {
+        const { data: sessionData, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!active || requestId !== profileRequest.current) return;
+        setSession(sessionData.session);
+        await applySession(sessionData.session, requestId);
+      } catch (error) {
+        if (!active || requestId !== profileRequest.current) return;
+        console.error("[NIGHTMARE Auth] Could not restore the saved session.", error);
+        setSession(null);
+        setProfile(null);
+        setIsAdmin(false);
+        setLoading(false);
+      }
+    };
+    void initialize();
+
     return () => {
       active = false;
       data.subscription.unsubscribe();
@@ -71,9 +110,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-    setProfile(null);
-    setIsAdmin(false);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      profileRequest.current += 1;
+      setSession(null);
+      setProfile(null);
+      setIsAdmin(false);
+      setLoading(false);
+    } catch (error) {
+      console.error("[NIGHTMARE Auth] Sign out failed.", error);
+      toast.error(error instanceof Error ? error.message : "Sign out failed. Please try again.");
+    }
   }, []);
 
   return (

@@ -63,12 +63,12 @@ function RobloxPlayerPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild>
-                <a href={robloxLaunchUrl} target="_blank" rel="noopener noreferrer">
+                <a href={robloxLaunchUrl}>
                   Open Roblox <ExternalLink className="size-4" />
                 </a>
               </Button>
               <Button asChild variant="outline">
-                <a href={playStoreUrl} target="_blank" rel="noopener noreferrer">
+                <a href={playStoreUrl}>
                   Open Google Play listing <ExternalLink className="size-4" />
                 </a>
               </Button>

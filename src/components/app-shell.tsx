@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bot, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, LogOut, Menu,
   MessageSquarePlus, Pencil, Plus, Shield, Trash2,
-  Sparkles, Monitor,
+  Sparkles, Monitor, Tv, Film, Store, Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,11 @@ const navItems = [
   { label: "NIGHTMARE NEXUS", to: "/nexus" as const, icon: Sparkles },
   { label: "Browser", to: "/browser" as const, icon: Globe2 },
   { label: "Games", to: "/games" as const, icon: Gamepad2 },
+  { label: "Anime Center", to: "/anime" as const, icon: Tv },
+  { label: "Movie Center", to: "/movies" as const, icon: Film },
+  { label: "App Store", to: "/app-store" as const, icon: Store },
+  { label: "Roblox Player", to: "/roblox-player" as const, icon: Smartphone },
+  { label: "Roblox Studio", to: "/roblox-studio" as const, icon: Monitor },
   { label: "Game Creator", to: "/studio" as const, icon: Sparkles },
 ];
 
@@ -40,11 +45,11 @@ function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, o
   const { isAdmin, profile, signOut } = useAuth();
   const location = useLocation();
   return (
-    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
+    <div className="workspace-sidebar-panel flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="border-b border-sidebar-border px-5 py-5"><Link to="/home" onClick={onNavigate}><BrandLockup /></Link></div>
       <div className="neon-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Platform</p>
-        <nav className="space-y-1" aria-label="Main navigation">
+        <nav className="workspace-sidebar-nav space-y-1" aria-label="Main navigation">
           {navItems.map((item) => {
             const active = location.pathname.startsWith(item.to);
             const Icon = item.icon;

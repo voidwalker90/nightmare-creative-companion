@@ -68,12 +68,12 @@ function RobloxStudioPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild>
-                <a href={creatorUrl} target="_blank" rel="noopener noreferrer">
+                <a href={creatorUrl}>
                   Open Creator Hub <ExternalLink className="size-4" />
                 </a>
               </Button>
               <Button asChild variant="outline">
-                <a href={setupUrl} target="_blank" rel="noopener noreferrer">
+                <a href={setupUrl}>
                   Official Studio setup <ExternalLink className="size-4" />
                 </a>
               </Button>
@@ -87,7 +87,7 @@ function RobloxStudioPage() {
             To use Studio from a tablet, install and configure a reputable remote-desktop tool on a Windows or Mac computer you own or are authorized to access. Keep that computer powered on, use its official account-based pairing, and enable multi-factor authentication. NIGHTMARE never receives the remote-access password or session.
           </p>
           <Button asChild variant="outline" className="mt-4">
-            <a href={remoteDesktopUrl} target="_blank" rel="noopener noreferrer">
+            <a href={remoteDesktopUrl}>
               Google Chrome Remote Desktop <ExternalLink className="size-4" />
             </a>
           </Button>

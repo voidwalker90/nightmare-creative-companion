@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchAppCatalog } from "@/lib/catalog-client";
 import {
+  clearInstallPrompt,
+  subscribeToInstallPrompt,
+  type InstallPromptEvent,
+} from "@/lib/pwa-install";
+import {
   appCategories,
   googlePlayApps,
   googlePlayListingUrl,
@@ -20,11 +25,6 @@ import {
   type GooglePlayApp,
 } from "@/lib/app-store";
 import type { AppCatalogItem } from "@/lib/app-catalog.server";
-
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
 
 export const Route = createFileRoute("/_authenticated/app-store")({
   head: () => ({ meta: [{ title: "NIGHTMARE App Store" }] }),
@@ -58,15 +58,14 @@ function AppStorePage() {
       window.matchMedia("(display-mode: standalone)").matches ||
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone),
     );
-    const captureInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
+    const unsubscribe = subscribeToInstallPrompt(setInstallPrompt);
+    const onAppInstalled = () => {
+      setInstalledAsPWA(true);
+      clearInstallPrompt();
     };
-    const onAppInstalled = () => setInstalledAsPWA(true);
-    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
     window.addEventListener("appinstalled", onAppInstalled);
     return () => {
-      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      unsubscribe();
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
@@ -139,7 +138,7 @@ function AppStorePage() {
       console.error("[NIGHTMARE App Store] PWA installation prompt failed.", error);
       toast.error("The browser could not open its install prompt.");
     } finally {
-      setInstallPrompt(null);
+      clearInstallPrompt(installPrompt);
     }
   }
 

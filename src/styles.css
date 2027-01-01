@@ -137,6 +137,120 @@ html.light .desktop-wallpaper {
     linear-gradient(145deg, #e7e9fa 0%, #e6def4 46%, #dfe7f5 100%);
 }
 
+html[data-accent="violet"] {
+  --primary: oklch(0.64 0.24 300);
+  --ring: oklch(0.64 0.24 300);
+  --neon: oklch(0.72 0.25 300);
+  --sidebar-primary: oklch(0.64 0.24 300);
+  --sidebar-ring: oklch(0.64 0.24 300);
+}
+
+html.light[data-accent="violet"] {
+  --primary: oklch(0.52 0.2 300);
+  --ring: oklch(0.52 0.2 300);
+  --neon: oklch(0.52 0.2 300);
+  --sidebar-primary: oklch(0.52 0.2 300);
+  --sidebar-ring: oklch(0.52 0.2 300);
+}
+
+html[data-accent="cyan"] {
+  --primary: oklch(0.73 0.16 220);
+  --ring: oklch(0.73 0.16 220);
+  --neon: oklch(0.78 0.14 220);
+  --sidebar-primary: oklch(0.73 0.16 220);
+  --sidebar-ring: oklch(0.73 0.16 220);
+}
+
+html.light[data-accent="cyan"] {
+  --primary: oklch(0.52 0.13 220);
+  --ring: oklch(0.52 0.13 220);
+  --neon: oklch(0.48 0.13 220);
+  --sidebar-primary: oklch(0.52 0.13 220);
+  --sidebar-ring: oklch(0.52 0.13 220);
+}
+
+html[data-accent="gold"] {
+  --primary: oklch(0.78 0.16 82);
+  --ring: oklch(0.78 0.16 82);
+  --neon: oklch(0.82 0.16 82);
+  --sidebar-primary: oklch(0.78 0.16 82);
+  --sidebar-ring: oklch(0.78 0.16 82);
+}
+
+html.light[data-accent="gold"] {
+  --primary: oklch(0.57 0.13 75);
+  --ring: oklch(0.57 0.13 75);
+  --neon: oklch(0.53 0.14 75);
+  --sidebar-primary: oklch(0.57 0.13 75);
+  --sidebar-ring: oklch(0.57 0.13 75);
+}
+
+html[data-wallpaper="aurora"] .desktop-wallpaper {
+  background:
+    radial-gradient(ellipse at 75% 15%, color-mix(in oklab, var(--violet) 48%, transparent), transparent 42%),
+    radial-gradient(ellipse at 15% 80%, color-mix(in oklab, var(--neon) 24%, transparent), transparent 38%),
+    linear-gradient(145deg, #080711 0%, #17102c 52%, #06121d 100%);
+}
+
+html[data-wallpaper="horizon"] .desktop-wallpaper {
+  background:
+    radial-gradient(ellipse at 50% 105%, color-mix(in oklab, var(--primary) 36%, transparent), transparent 45%),
+    linear-gradient(180deg, #080711 0%, #101427 55%, #20102b 100%);
+}
+
+html.light[data-wallpaper="aurora"] .desktop-wallpaper,
+html.light[data-wallpaper="horizon"] .desktop-wallpaper {
+  background:
+    radial-gradient(ellipse at 70% 20%, color-mix(in oklab, var(--violet) 20%, transparent), transparent 42%),
+    linear-gradient(145deg, #e8e9f8 0%, #e4e1f4 52%, #dce8f1 100%);
+}
+
+html[data-sidebar-style="glass"] .workspace-sidebar-panel {
+  background: color-mix(in oklab, var(--sidebar) 84%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+html[data-sidebar-style="solid"] .workspace-sidebar-panel {
+  background: var(--sidebar);
+  backdrop-filter: none;
+}
+
+html[data-sidebar-density="compact"] .workspace-sidebar-nav a {
+  padding-block: 0.375rem;
+}
+
+html[data-sidebar-density="comfortable"] .workspace-sidebar-nav a {
+  padding-block: 0.625rem;
+}
+
+html[data-dashboard-layout="compact"] .nightmare-dashboard-quick-access {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.appearance-control {
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.appearance-control:hover {
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+}
+
+.appearance-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-control {
+    transition: none;
+  }
+}
+
 .desktop-icon-label {
   color: white;
 }

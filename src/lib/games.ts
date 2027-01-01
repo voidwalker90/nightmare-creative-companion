@@ -3,6 +3,15 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type GameProgress = Database["public"]["Tables"]["game_progress"]["Row"];
 export type GameCategory = "Arcade" | "Puzzle" | "Reflex";
+export type GameFilter = "All" | "Favorites" | "Funny School" | GameCategory;
+
+export const funnySchoolSource = {
+  name: "Funny School",
+  url: "https://funny-school.github.io/",
+  description:
+    "Browse the original Funny School site. NIGHTMARE does not host, copy, or embed its games.",
+  category: "External source",
+} as const;
 
 export const gameCatalog = [
   { slug: "neon-snake", title: "Neon Snake", category: "Arcade" as GameCategory, description: "Guide the signal, consume energy, and avoid your own trail.", accent: "text-neon" },
@@ -11,6 +20,24 @@ export const gameCatalog = [
 ] as const;
 
 export type GameSlug = (typeof gameCatalog)[number]["slug"];
+
+export function filterGameCatalog(
+  search: string,
+  category: GameFilter,
+  isFavorite: (slug: GameSlug) => boolean,
+) {
+  const term = search.trim().toLowerCase();
+  if (category === "Funny School") return [];
+  return gameCatalog.filter((game) => {
+    const matchesCategory =
+      category === "All" ||
+      (category === "Favorites" ? isFavorite(game.slug) : game.category === category);
+    const matchesSearch =
+      !term ||
+      `${game.title} ${game.description} ${game.category}`.toLowerCase().includes(term);
+    return matchesCategory && matchesSearch;
+  });
+}
 
 export function getGame(slug: string) {
   return gameCatalog.find((game) => game.slug === slug);

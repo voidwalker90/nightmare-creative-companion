@@ -47,21 +47,31 @@ export async function streamAI(request: AIStreamRequest, callbacks: StreamCallba
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let receivedDone = false;
+  const handleBlock = (block: string) => {
+    const data = block
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart())
+      .join("\n");
+    if (!data) return;
+    const event = JSON.parse(data) as AIStreamEvent;
+    if (event.type === "delta") callbacks.onDelta(event.text);
+    if (event.type === "tool") callbacks.onTool?.(event.status);
+    if (event.type === "error") throw new Error(event.message);
+    if (event.type === "done") receivedDone = true;
+  };
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    const blocks = buffer.split("\n\n");
+    const blocks = buffer.split(/\r?\n\r?\n/);
     buffer = blocks.pop() ?? "";
-    for (const block of blocks) {
-      const line = block.split("\n").find((item) => item.startsWith("data: "));
-      if (!line) continue;
-      const event = JSON.parse(line.slice(6)) as AIStreamEvent;
-      if (event.type === "delta") callbacks.onDelta(event.text);
-      if (event.type === "tool") callbacks.onTool?.(event.status);
-      if (event.type === "error") throw new Error(event.message);
-    }
+    for (const block of blocks) handleBlock(block);
   }
+  buffer += decoder.decode();
+  if (buffer.trim()) handleBlock(buffer);
+  if (!receivedDone) throw new Error("The AI response ended before it was complete.");
 }
 
 export async function generateAIImage(input: { prompt: string; size: string }) {

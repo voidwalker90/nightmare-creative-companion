@@ -115,7 +115,12 @@ export const Route = createFileRoute("/api/ai/stream")({
               const memoryContext = memories.data.length
                 ? `\n\nSaved user memories:\n${memories.data.map((memory) => `- ${memory.title}: ${memory.content}`).join("\n")}`
                 : "";
-              const sharedInstructions = `${settings?.system_prompt ?? "You are a precise and creative AI copilot."}\n\n${modeInstructions[body.mode]}${memoryContext}`;
+              const webSearchAllowed = settings?.web_search_enabled !== false;
+              const selectedModeInstructions =
+                body.mode === "search" && !webSearchAllowed
+                  ? "Answer using your existing knowledge only. Live web search is disabled; do not imply that you searched the web."
+                  : modeInstructions[body.mode];
+              const sharedInstructions = `${settings?.system_prompt ?? "You are a precise and creative AI copilot."}\n\n${selectedModeInstructions}${memoryContext}`;
               const identityInstructions =
                 body.assistant === "nexus"
                   ? "You are NIGHTMARE NEXUS, an independent second AI with a bold, analytical, inventive personality. Be explicit about your own perspective and provide rigorous reasoning, creative alternatives, coding expertise, brainstorming, and practical game-development guidance."
@@ -143,8 +148,7 @@ export const Route = createFileRoute("/api/ai/stream")({
               }
 
               const useWebSearch =
-                body.mode === "search" ||
-                (body.webSearch === true && settings?.web_search_enabled !== false);
+                webSearchAllowed && (body.mode === "search" || body.webSearch === true);
               const modelRequest = {
                 model: "openai/gpt-6.1-sol" as const,
                 ...(useWebSearch ? { tools: [{ type: "web_search" as const }] } : {}),

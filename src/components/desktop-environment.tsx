@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Battery,
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
   Bell,
   ChevronUp,
   Grip,
@@ -23,6 +27,13 @@ import {
   type DesktopApp,
   type DesktopTheme,
 } from "@/lib/desktop";
+import {
+  batteryIconVariant,
+  batteryPercentage,
+  formatDeviceDate,
+  formatDeviceTime,
+  prefers24HourClock,
+} from "@/lib/device-status";
 
 type WindowState = {
   id: string;
@@ -47,6 +58,11 @@ type PointerAction = {
   height: number;
 };
 
+type BatteryManagerLike = EventTarget & { charging: boolean; level: number };
+type NavigatorWithBattery = Navigator & {
+  getBattery?: () => Promise<BatteryManagerLike>;
+};
+
 export function DesktopEnvironment() {
   const { profile, isAdmin, signOut } = useAuth();
   const [windows, setWindows] = useState<WindowState[]>([]);
@@ -56,6 +72,9 @@ export function DesktopEnvironment() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [appSearch, setAppSearch] = useState("");
   const [now, setNow] = useState(() => new Date());
+  const [use24Hour, setUse24Hour] = useState(() => prefers24HourClock());
+  const [battery, setBattery] = useState<{ percentage: number; charging: boolean } | null>(null);
+  const [batteryUnavailable, setBatteryUnavailable] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [lightTheme, setLightTheme] = useState(false);
   const pointerAction = useRef<PointerAction | null>(null);
@@ -64,7 +83,7 @@ export function DesktopEnvironment() {
   const filteredApps = apps.filter((app) => app.name.toLowerCase().includes(appSearch.trim().toLowerCase()));
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    const timer = window.setInterval(() => setNow(new Date()), 1_000);
     const media = window.matchMedia("(max-width: 767px)");
     const updateViewport = () => setIsMobile(media.matches);
     updateViewport();
@@ -85,6 +104,48 @@ export function DesktopEnvironment() {
       window.clearInterval(timer);
       media.removeEventListener("change", updateViewport);
       window.removeEventListener(desktopThemeEvent, onThemeChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let batteryManager: BatteryManagerLike | null = null;
+    const updateBattery = () => {
+      if (!batteryManager) return;
+      const percentage = batteryPercentage(batteryManager.level);
+      if (percentage === null) {
+        setBattery(null);
+        setBatteryUnavailable(true);
+        return;
+      }
+      setBattery({ percentage, charging: batteryManager.charging });
+      setBatteryUnavailable(false);
+    };
+
+    const initializeBattery = async () => {
+      const getBattery = (navigator as NavigatorWithBattery).getBattery;
+      if (!getBattery) {
+        setBatteryUnavailable(true);
+        return;
+      }
+      try {
+        batteryManager = await getBattery.call(navigator);
+        if (!active) return;
+        updateBattery();
+        batteryManager.addEventListener("levelchange", updateBattery);
+        batteryManager.addEventListener("chargingchange", updateBattery);
+      } catch {
+        if (active) {
+          setBattery(null);
+          setBatteryUnavailable(true);
+        }
+      }
+    };
+    void initializeBattery();
+    return () => {
+      active = false;
+      batteryManager?.removeEventListener("levelchange", updateBattery);
+      batteryManager?.removeEventListener("chargingchange", updateBattery);
     };
   }, []);
 
@@ -219,7 +280,58 @@ export function DesktopEnvironment() {
       <div aria-hidden="true" className="desktop-wallpaper absolute inset-0" />
       <div aria-hidden="true" className="absolute inset-0 grid-bg opacity-25" />
 
-      <section aria-label="Desktop applications" className="relative z-0 grid h-[calc(100%-4rem)] auto-rows-min grid-cols-2 content-start gap-2 overflow-y-auto p-3 sm:grid-cols-3 sm:p-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <header className="absolute inset-x-0 top-0 z-[60] flex h-10 items-center justify-between border-b border-white/10 bg-sidebar/90 px-3 text-[10px] shadow-[0_6px_24px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:px-5 sm:text-xs">
+        <div className="flex min-w-0 items-center gap-2 text-neon">
+          <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
+          <span className="hidden font-display font-semibold tracking-wider sm:inline">
+            NIGHTMARE
+          </span>
+          <span className="hidden text-muted-foreground sm:inline">SYSTEM STATUS</span>
+        </div>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => setUse24Hour((value) => !value)}
+            aria-label={`Switch to ${use24Hour ? "12" : "24"}-hour time`}
+            title={`Switch to ${use24Hour ? "12" : "24"}-hour time`}
+            className="font-mono tabular-nums text-foreground hover:text-neon focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {formatDeviceTime(now, use24Hour)}
+          </button>
+          <time
+            dateTime={now.toISOString()}
+            className="inline text-[9px] text-muted-foreground sm:text-xs"
+            aria-label={`Local date: ${formatDeviceDate(now)}`}
+          >
+            {formatDeviceDate(now)}
+          </time>
+          <span className="flex items-center gap-1 text-muted-foreground" aria-live="polite">
+            {batteryUnavailable || !battery ? (
+              <>
+                <Battery className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Battery unavailable</span>
+                <span className="sm:hidden" aria-label="Battery status unavailable">N/A</span>
+              </>
+            ) : (
+              <>
+                {battery.charging ? (
+                  <BatteryCharging className="size-4 text-success" aria-hidden="true" />
+                ) : batteryIconVariant(battery.percentage) === "low" ? (
+                  <BatteryLow className="size-4 text-warning" aria-hidden="true" />
+                ) : batteryIconVariant(battery.percentage) === "full" ? (
+                  <BatteryFull className="size-4 text-success" aria-hidden="true" />
+                ) : (
+                  <Battery className="size-4" aria-hidden="true" />
+                )}
+                <span className="font-mono tabular-nums">{battery.percentage}%</span>
+                {battery.charging && <span className="hidden text-success sm:inline">Charging</span>}
+              </>
+            )}
+          </span>
+        </div>
+      </header>
+
+      <section aria-label="Desktop applications" className="absolute inset-x-0 bottom-16 top-10 z-0 grid auto-rows-min grid-cols-2 content-start gap-2 overflow-y-auto p-3 sm:grid-cols-3 sm:p-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {apps.filter((app) => app.id !== "admin").map((app) => (
           <DesktopIcon key={app.id} app={app} onOpen={() => openApp(app)} />
         ))}
@@ -237,13 +349,13 @@ export function DesktopEnvironment() {
               "glass-panel fixed z-20 flex min-h-0 flex-col overflow-hidden rounded-xl border shadow-2xl shadow-black/50",
               activeWindowId === item.id ? "border-primary/55" : "border-border",
               item.minimized && "hidden",
-              isMobile && "inset-x-1 bottom-[4.25rem] top-1",
+              isMobile && "inset-x-1 bottom-[4.25rem] top-11",
             )}
             style={isMobile ? { zIndex: item.zIndex } : {
               left: item.maximized ? 8 : item.x,
-              top: item.maximized ? 8 : item.y,
+              top: item.maximized ? 48 : item.y,
               width: item.maximized ? "calc(100vw - 16px)" : item.width,
-              height: item.maximized ? "calc(100dvh - 72px)" : item.height,
+              height: item.maximized ? "calc(100dvh - 112px)" : item.height,
               zIndex: item.zIndex,
             }}
           >
@@ -321,7 +433,6 @@ export function DesktopEnvironment() {
         </div>
         <Button aria-label="Open notifications" variant="ghost" size="icon-sm" onClick={() => { setNotificationsOpen((value) => !value); setQuickSettingsOpen(false); setStartOpen(false); }}><Bell className="size-4" /></Button>
         <Button aria-label="Open quick settings" variant="ghost" size="icon-sm" onClick={() => { setQuickSettingsOpen((value) => !value); setNotificationsOpen(false); setStartOpen(false); }}><Settings2 className="size-4" /></Button>
-        <time className="hidden min-w-24 text-right text-[10px] leading-4 text-muted-foreground sm:block" dateTime={now.toISOString()}>{now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}<br />{now.toLocaleDateString([], { month: "short", day: "numeric" })}</time>
       </footer>
     </main>
   );

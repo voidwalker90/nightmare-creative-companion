@@ -9,9 +9,22 @@ export const Route = createFileRoute("/api/image")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        let input: z.infer<typeof schema>;
         try {
-          const input = schema.parse(await request.json());
-          const auth = await authenticateAIRequest(request);
+          input = schema.parse(await request.json());
+        } catch {
+          return Response.json({ error: "Describe the image you want to generate." }, { status: 400 });
+        }
+        let auth;
+        try {
+          auth = await authenticateAIRequest(request);
+        } catch (error) {
+          return Response.json(
+            { error: error instanceof Error ? error.message : "Sign in to generate images." },
+            { status: 401 },
+          );
+        }
+        try {
           const result = await generateImage({ model: "openai/gpt-image-2.5-sunburst", prompt: input.prompt, size: input.size, quality: "medium", output_format: "png" });
           const image = result.data?.[0];
           if (!image?.b64_json && !image?.url) return Response.json({ error: "The image service returned no image." }, { status: 502 });
@@ -19,7 +32,7 @@ export const Route = createFileRoute("/api/image")({
           if (usageError) console.error("[NIGHTMARE] Image usage event failed", usageError);
           return Response.json({ image: image.b64_json ? `data:image/png;base64,${image.b64_json}` : image.url, revisedPrompt: image.revised_prompt });
         } catch (error) {
-          return Response.json({ error: publicAIError(error) }, { status: 500 });
+          return Response.json({ error: publicAIError(error) }, { status: 502 });
         }
       },
     },

@@ -1,16 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Gamepad2, Heart, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, Gamepad2, Heart, RotateCcw, Search, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
+  filterGameCatalog,
+  funnySchoolSource,
   gameCatalog,
   listGameProgress,
   recordGamePlay,
   saveGameScore,
   toggleGameFavorite,
+  type GameFilter,
   type GameSlug,
 } from "@/lib/games";
 import { cn } from "@/lib/utils";
@@ -20,13 +24,13 @@ export const Route = createFileRoute("/_authenticated/games")({
   component: GamesPage,
 });
 
-type Category = "All" | "Favorites" | "Arcade" | "Puzzle" | "Reflex";
-
 function GamesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [category, setCategory] = useState<Category>("All");
+  const [category, setCategory] = useState<GameFilter>("All");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<GameSlug | null>(null);
+  const [funnySchoolSelected, setFunnySchoolSelected] = useState(false);
   const { data: progress = [], isLoading } = useQuery({
     queryKey: ["game-progress", user?.id],
     enabled: Boolean(user),
@@ -37,13 +41,16 @@ function GamesPage() {
     () => queryClient.invalidateQueries({ queryKey: ["game-progress", user?.id] }),
     [queryClient, user?.id],
   );
-  const games = gameCatalog.filter(
-    (game) =>
-      category === "All" ||
-      (category === "Favorites"
-        ? Boolean(progressFor(game.slug)?.favorite)
-        : game.category === category),
+  const games = filterGameCatalog(
+    search,
+    category,
+    (slug) => Boolean(progressFor(slug)?.favorite),
   );
+  const searchMatchesFunnySchool =
+    !search.trim() ||
+    `${funnySchoolSource.name} ${funnySchoolSource.description} games arcade puzzle action`.toLowerCase().includes(search.trim().toLowerCase());
+  const showFunnySchool =
+    (category === "All" || category === "Funny School") && searchMatchesFunnySchool;
   const recentlyPlayed = [...progress].filter((item) => item.last_played_at).slice(0, 3);
 
   async function launch(slug: GameSlug) {
@@ -86,6 +93,38 @@ function GamesPage() {
     },
     [score, selected],
   );
+
+  if (funnySchoolSelected) {
+    return (
+      <div className="neon-scrollbar flex-1 overflow-y-auto p-5 sm:p-8">
+        <div className="mx-auto max-w-4xl">
+          <Button
+            variant="ghost"
+            onClick={() => setFunnySchoolSelected(false)}
+            className="mb-5"
+          >
+            <ArrowLeft className="size-4" /> Back to games
+          </Button>
+          <section className="glass-panel rounded-2xl p-6 sm:p-8">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-neon">
+              {funnySchoolSource.category}
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-bold">{funnySchoolSource.name}</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {funnySchoolSource.description} Embedded launch is not enabled because this
+              environment could not verify the source site&apos;s framing permissions.
+            </p>
+            <Button asChild className="mt-6">
+              <a href={funnySchoolSource.url}>Open Funny School in this tab</a>
+            </Button>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Use your browser&apos;s Back button to return to NIGHTMARE Games.
+            </p>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   if (selected) {
     const game = gameCatalog.find((item) => item.slug === selected);
@@ -147,8 +186,9 @@ function GamesPage() {
             </div>
           </section>
         )}
-        <div className="flex flex-wrap gap-2">
-          {(["All", "Favorites", "Arcade", "Puzzle", "Reflex"] as Category[]).map((item) => (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
+          {(["All", "Favorites", "Arcade", "Puzzle", "Reflex", "Funny School"] as GameFilter[]).map((item) => (
             <Button
               key={item}
               size="sm"
@@ -158,9 +198,37 @@ function GamesPage() {
               {item}
             </Button>
           ))}
+          </div>
+          <label className="flex w-full items-center gap-2 rounded-lg border border-input bg-background px-3 sm:max-w-xs">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search games"
+              aria-label="Search games"
+              className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+            />
+          </label>
         </div>
         {isLoading && <p className="text-sm text-muted-foreground">Loading saved game progress…</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {showFunnySchool && (
+            <article className="glass-panel rounded-2xl border border-primary/20 p-5">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-background/70 text-neon">
+                <Gamepad2 className="size-5" />
+              </div>
+              <p className="mt-5 text-[10px] uppercase tracking-[0.18em] text-neon">
+                {funnySchoolSource.category}
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold">{funnySchoolSource.name}</h2>
+              <p className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                {funnySchoolSource.description}
+              </p>
+              <Button className="mt-4 w-full" onClick={() => setFunnySchoolSelected(true)}>
+                View launch options
+              </Button>
+            </article>
+          )}
           {games.map((game) => {
             const saved = progressFor(game.slug);
             return (
@@ -207,7 +275,7 @@ function GamesPage() {
             );
           })}
         </div>
-        {!games.length && (
+        {!games.length && !showFunnySchool && (
           <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
             No games in this category yet.
           </div>

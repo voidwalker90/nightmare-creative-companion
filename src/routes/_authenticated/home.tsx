@@ -77,7 +77,7 @@ function HomePage() {
     </div>
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:px-12">
       <div className="mb-5 flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[0.22em] text-neon">Quick access</p><h2 className="mt-1 font-display text-lg font-semibold">Choose your destination</h2></div></div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="nightmare-dashboard-quick-access grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { to: "/chat" as const, icon: Bot, title: "NIGHTMARE AI", text: "Streaming chat, coding & file analysis", color: "text-neon" },
           { to: "/nexus" as const, icon: Sparkles, title: "NIGHTMARE NEXUS", text: "Independent second AI and dual-pass collaboration", color: "text-violet" },

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Bookmark, Clock3, ExternalLink, Globe2, History, LoaderCircle, Plus, RotateCw, Search, Star, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,7 @@ function BrowserPage() {
   const queryClient = useQueryClient();
   const [browser, setBrowser] = useState(() => { const tab = makeTab(q); return { tabs: [tab], activeId: tab.id }; });
   const [panel, setPanel] = useState<Panel>(null);
+  const lastRouteQuery = useRef(q);
   const active = browser.tabs.find((tab) => tab.id === browser.activeId) ?? browser.tabs[0] ?? makeTab();
   const { data: bookmarks = [] } = useQuery({ queryKey: ["bookmarks", user?.id], enabled: Boolean(user), queryFn: async () => { const { data, error } = await supabase.from("bookmarks").select("*").order("created_at", { ascending: false }); if (error) throw error; return data; } });
   const { data: history = [] } = useQuery({ queryKey: ["browser-history", user?.id], enabled: Boolean(user), queryFn: async () => { const { data, error } = await supabase.from("browser_history").select("*").order("visited_at", { ascending: false }).limit(60); if (error) throw error; return data; } });
@@ -46,12 +47,41 @@ function BrowserPage() {
   function updateActive(update: (tab: Tab) => Tab) {
     setBrowser((current) => ({ ...current, tabs: current.tabs.map((tab) => tab.id === current.activeId ? update(tab) : tab) }));
   }
-  async function recordVisit(url: string, title: string) {
+  const recordVisit = useCallback(async (url: string, title: string) => {
     if (!user) return;
     const { error } = await supabase.from("browser_history").insert({ user_id: user.id, url, title });
     if (error) toast.error("History could not be saved.");
     else await queryClient.invalidateQueries({ queryKey: ["browser-history"] });
-  }
+  }, [queryClient, user]);
+
+  useEffect(() => {
+    if (q === lastRouteQuery.current) return;
+    lastRouteQuery.current = q;
+    if (!q) return;
+    try {
+      const navigation = resolveBrowserInput(q);
+      setBrowser((current) => ({
+        ...current,
+        tabs: current.tabs.map((tab) =>
+          tab.id === current.activeId
+            ? {
+                ...tab,
+                url: navigation.url,
+                input: navigation.url,
+                title: navigation.title,
+                trail: [...tab.trail.slice(0, tab.index + 1), navigation.url],
+                index: tab.index + 1,
+                isLoading: true,
+                loadError: false,
+              }
+            : tab,
+        ),
+      }));
+      void recordVisit(navigation.url, navigation.title);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Invalid web address.");
+    }
+  }, [q, recordVisit]);
   function navigateActive(value: string, record = true) {
     try {
       const navigation = resolveBrowserInput(value);

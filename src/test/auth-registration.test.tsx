@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { rememberAccount } from "@/lib/remembered-accounts";
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -38,7 +39,16 @@ describe("email registration", () => {
   beforeEach(() => {
     mocks.navigate.mockReset();
     mocks.signUp.mockReset();
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+      clear: () => storage.clear(),
+    });
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it("creates the account with the username and opens the dashboard when Supabase returns a session", async () => {
     mocks.signUp.mockResolvedValue({
@@ -70,9 +80,12 @@ describe("email registration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Email confirmation is still required",
+      "Check your email to confirm your account",
     );
     expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Back to email sign in" }));
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email address")).toHaveValue("user@example.com");
   });
 
   it("shows Supabase registration failures without navigating", async () => {
@@ -86,5 +99,25 @@ describe("email registration", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Signup is unavailable");
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("remembers multiple accounts locally and greets the selected account", async () => {
+    rememberAccount("first@example.com", "First User");
+    rememberAccount("second@example.com", "Second User");
+    render(<AuthScreen />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Welcome back, Second User" }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Accounts saved on this device"), {
+      target: { value: "first@example.com" },
+    });
+    expect(screen.getByRole("heading", { name: "Welcome back, First User" })).toBeInTheDocument();
+
+    const saved = JSON.parse(localStorage.getItem("nightmare-remembered-accounts") ?? "[]");
+    expect(saved).toEqual([
+      { email: "second@example.com", displayName: "Second User" },
+      { email: "first@example.com", displayName: "First User" },
+    ]);
   });
 });

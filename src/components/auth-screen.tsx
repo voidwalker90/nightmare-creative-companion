@@ -4,6 +4,7 @@ import { ArrowRight, Eye, EyeOff, Github, LockKeyhole, Mail, UserRound } from "l
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOAuthCallbackError } from "@/lib/auth-callback";
+import { getRememberedAccounts, type RememberedAccount } from "@/lib/remembered-accounts";
 import { lovable } from "@/integrations/lovable";
 import { BrandLockup } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function AuthScreen() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
+  const [rememberedAccounts, setRememberedAccounts] = useState<RememberedAccount[]>([]);
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -54,7 +56,14 @@ export function AuthScreen() {
   useEffect(() => {
     const callbackError = getOAuthCallbackError(window.location.search, window.location.hash);
     if (callbackError) setError(callbackError);
+    const accounts = getRememberedAccounts();
+    setRememberedAccounts(accounts);
+    if (accounts[0]) setEmail(accounts[0].email);
   }, []);
+
+  const matchingAccount = rememberedAccounts.find(
+    (account) => account.email.toLowerCase() === email.trim().toLowerCase(),
+  );
 
   const handleEmail = async (event: FormEvent) => {
     event.preventDefault();
@@ -86,7 +95,7 @@ export function AuthScreen() {
         if (signUpError) throw signUpError;
         if (!data.session) {
           setMessage(
-            "Supabase did not return an active session. Email confirmation is still required; disable Confirm email in your Supabase Auth settings for immediate sign-in.",
+            "Check your email to confirm your account, then sign in with your email and password.",
           );
           return;
         }
@@ -178,7 +187,9 @@ export function AuthScreen() {
                     ? "Create your identity"
                     : mode === "forgot"
                       ? "Recover access"
-                      : "Welcome back"}
+                      : matchingAccount
+                        ? `Welcome back, ${matchingAccount.displayName}`
+                        : "Welcome back"}
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {mode === "sign-up"
@@ -189,6 +200,24 @@ export function AuthScreen() {
                 </p>
               </div>
               <form className="space-y-4" onSubmit={handleEmail}>
+                {mode === "sign-in" && rememberedAccounts.length > 0 && (
+                  <div className="space-y-2">
+                    <Label htmlFor="saved-account">Accounts saved on this device</Label>
+                    <select
+                      id="saved-account"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                      value={matchingAccount?.email ?? ""}
+                      onChange={(event) => setEmail(event.target.value)}
+                    >
+                      <option value="">Choose a saved account</option>
+                      {rememberedAccounts.map((account) => (
+                        <option key={account.email} value={account.email}>
+                          {account.displayName} ({account.email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {mode === "sign-up" && (
                   <div className="space-y-2">
                     <Label htmlFor="username">Username</Label>
@@ -261,12 +290,27 @@ export function AuthScreen() {
                   </p>
                 )}
                 {message && (
-                  <p
-                    role="status"
-                    className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success"
-                  >
-                    {message}
-                  </p>
+                  <div className="space-y-2">
+                    <p
+                      role="status"
+                      className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success"
+                    >
+                      {message}
+                    </p>
+                    {mode === "sign-up" && (
+                      <button
+                        type="button"
+                        className="text-sm text-primary hover:underline"
+                        onClick={() => {
+                          setMode("sign-in");
+                          setMessage("");
+                          setError("");
+                        }}
+                      >
+                        Back to email sign in
+                      </button>
+                    )}
+                  </div>
                 )}
                 <Button className="w-full" disabled={loading} size="lg">
                   {loading

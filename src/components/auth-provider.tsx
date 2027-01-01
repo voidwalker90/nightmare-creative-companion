@@ -1,8 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { rememberAccount } from "@/lib/remembered-accounts";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ProfileState = { profile: Profile | null; isAdmin: boolean };
@@ -60,6 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const applySession = async (nextSession: Session | null, requestId: number) => {
+      if (nextSession?.user.email) {
+        const metadata = nextSession.user.user_metadata;
+        rememberAccount(
+          nextSession.user.email,
+          metadata.display_name ?? metadata.username ?? metadata.full_name ?? metadata.name,
+        );
+      }
       try {
         const next = await readProfile(nextSession?.user.id);
         if (!active || requestId !== profileRequest.current) return;
@@ -125,7 +141,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile, isAdmin, loading, refreshProfile, signOut }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        user: session?.user ?? null,
+        profile,
+        isAdmin,
+        loading,
+        refreshProfile,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

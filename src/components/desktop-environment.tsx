@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Battery,
   BatteryCharging,
@@ -7,6 +8,7 @@ import {
   Bell,
   ChevronUp,
   Grip,
+  KeyRound,
   Minus,
   Power,
   Search,
@@ -64,7 +66,7 @@ type NavigatorWithBattery = Navigator & {
 };
 
 export function DesktopEnvironment() {
-  const { profile, isAdmin, signOut } = useAuth();
+  const { profile, isAdmin, signOut, user } = useAuth();
   const [windows, setWindows] = useState<WindowState[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
@@ -398,9 +400,13 @@ export function DesktopEnvironment() {
       {startOpen && (
         <section className="glass-panel absolute bottom-[4.5rem] left-3 z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl p-4 shadow-2xl">
           <div className="mb-4 flex items-center gap-3">
-            <UserAvatar name={profile?.display_name || "Operator"} url={profile?.avatar_url} />
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{profile?.display_name || "Operator"}</p><p className="text-[10px] uppercase tracking-wider text-success">NIGHTMARE account</p></div>
-            <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void signOut()}><Power className="size-4" /></Button>
+            <UserAvatar name={profile?.display_name || (typeof user?.user_metadata["display_name"] === "string" ? user.user_metadata["display_name"] : "Operator")} url={profile?.avatar_url} />
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{profile?.display_name || (typeof user?.user_metadata["display_name"] === "string" ? user.user_metadata["display_name"] : "Operator")}</p><p className="text-[10px] uppercase tracking-wider text-success">NIGHTMARE account</p></div>
+            {user?.is_anonymous ? (
+              <Button asChild variant="ghost" size="icon-sm" aria-label="Secure guest account"><Link to="/settings"><KeyRound className="size-4" /></Link></Button>
+            ) : (
+              <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void signOut()}><Power className="size-4" /></Button>
+            )}
           </div>
           <div className="mb-3 flex items-center gap-2 rounded-lg border border-input bg-background px-3"><Search className="size-4 text-muted-foreground" /><Input value={appSearch} onChange={(event) => setAppSearch(event.target.value)} placeholder="Search applications" aria-label="Search desktop applications" className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" /></div>
           <div className="grid max-h-[45dvh] grid-cols-2 gap-2 overflow-y-auto">

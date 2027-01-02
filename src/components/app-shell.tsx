@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  MessageSquare, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, LogOut, Menu,
+  MessageSquare, ChevronRight, CircleUserRound, Gamepad2, Globe2, Home, KeyRound, LogOut, Menu,
   MessageSquarePlus, Pencil, Plus, Shield, Trash2,
   Sparkles, Monitor, Tv, Film, Store, Smartphone,
 } from "lucide-react";
@@ -42,7 +42,7 @@ function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, o
   onRename: (conversation: Conversation) => void;
   onDelete: (conversation: Conversation) => void;
 }) {
-  const { isAdmin, profile, signOut } = useAuth();
+  const { isAdmin, profile, signOut, user } = useAuth();
   const location = useLocation();
   return (
     <div className="workspace-sidebar-panel flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
@@ -72,10 +72,14 @@ function WorkspaceNavigation({ onNavigate, conversations, onNewChat, onRename, o
       <div className="border-t border-sidebar-border p-3">
         <div className="mb-2 flex items-center gap-3 px-2 py-2">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-neon"><CircleUserRound className="size-5" /></div>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{profile?.display_name || "Operator"}</p><p className="text-[10px] uppercase tracking-wider text-success">Neural link online</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{profile?.display_name || (typeof user?.user_metadata["display_name"] === "string" ? user.user_metadata["display_name"] : "Operator")}</p><p className="text-[10px] uppercase tracking-wider text-success">Neural link online</p></div>
         </div>
         <div className="grid grid-cols-2 gap-1">
-          <button onClick={() => void signOut()} className="col-span-2 flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-destructive"><LogOut className="size-3.5" /> Sign out</button>
+          {user?.is_anonymous ? (
+            <Link to="/settings" className="col-span-2 flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"><KeyRound className="size-3.5" /> Secure guest account</Link>
+          ) : (
+            <button onClick={() => void signOut()} className="col-span-2 flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-destructive"><LogOut className="size-3.5" /> Sign out</button>
+          )}
         </div>
       </div>
     </div>

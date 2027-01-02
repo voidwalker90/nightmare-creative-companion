@@ -1,6 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, Github, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, Eye, EyeOff, Github, LockKeyhole, Mail } from "lucide-react";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOAuthCallbackError } from "@/lib/auth-callback";
@@ -11,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Mode = "sign-in" | "sign-up" | "forgot";
+type Mode = "sign-in" | "forgot";
 
 function GoogleMark() {
   return (
@@ -42,16 +41,19 @@ function GoogleMark() {
 }
 
 export function AuthScreen() {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [rememberedAccounts, setRememberedAccounts] = useState<RememberedAccount[]>([]);
   const [password, setPassword] = useState("");
-  const [username, setUsername] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const embedded = typeof window !== "undefined" && window.self !== window.top;
+  const standaloneLovableUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/desktop?startLovableOAuth=1`
+      : undefined;
 
   useEffect(() => {
     const callbackError = getOAuthCallbackError(window.location.search, window.location.hash);
@@ -60,6 +62,35 @@ export function AuthScreen() {
     setRememberedAccounts(accounts);
     if (accounts[0]) setEmail(accounts[0].email);
   }, []);
+
+  const handleLovableOAuth = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await lovable.auth.signInWithOAuth("lovable", {
+        redirect_uri: `${window.location.origin}/desktop`,
+      });
+      if (result.error) throw result.error;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Lovable sign in failed. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("startLovableOAuth") !== "1" || window.self !== window.top) return;
+    params.delete("startLovableOAuth");
+    const search = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+    );
+    void handleLovableOAuth();
+  }, [handleLovableOAuth]);
 
   const matchingAccount = rememberedAccounts.find(
     (account) => account.email.toLowerCase() === email.trim().toLowerCase(),
@@ -77,29 +108,6 @@ export function AuthScreen() {
         });
         if (resetError) throw resetError;
         setMessage("Recovery link sent. Check your email to continue.");
-      } else if (mode === "sign-up") {
-        const normalizedUsername = username.trim();
-        if (!/^[A-Za-z0-9_]{3,24}$/.test(normalizedUsername)) {
-          throw new Error(
-            "Username must be 3–24 characters using letters, numbers, or underscores.",
-          );
-        }
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: normalizedUsername, username: normalizedUsername },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (signUpError) throw signUpError;
-        if (!data.session) {
-          setMessage(
-            "Check your email to confirm your account, then sign in with your email and password.",
-          );
-          return;
-        }
-        await navigate({ to: "/desktop" });
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;
@@ -123,22 +131,6 @@ export function AuthScreen() {
       if (oauthError) throw oauthError;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : `${provider} sign in failed. Try again.`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLovableOAuth = async () => {
-    setLoading(true);
-    setError("");
-    setMessage("");
-    try {
-      const result = await lovable.auth.signInWithOAuth("lovable", {
-        redirect_uri: `${window.location.origin}/desktop`,
-      });
-      if (result.error) throw result.error;
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Lovable sign in failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -185,20 +177,16 @@ export function AuthScreen() {
               <div className="mb-8">
                 <p className="text-xs uppercase tracking-[0.25em] text-primary">Identity gateway</p>
                 <h2 className="mt-2 font-display text-2xl font-semibold">
-                  {mode === "sign-up"
-                    ? "Create your identity"
-                    : mode === "forgot"
-                      ? "Recover access"
-                      : matchingAccount
-                        ? `Welcome back, ${matchingAccount.displayName}`
-                        : "Welcome back"}
+                  {mode === "forgot"
+                    ? "Recover access"
+                    : matchingAccount
+                      ? `Welcome back, ${matchingAccount.displayName}`
+                      : "Welcome back"}
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {mode === "sign-up"
-                    ? "Your private neural workspace starts here."
-                    : mode === "forgot"
-                      ? "We will send a secure recovery link."
-                      : "Enter your credentials to reconnect."}
+                  {mode === "forgot"
+                    ? "We will send a secure recovery link."
+                    : "Enter your credentials to reconnect."}
                 </p>
               </div>
               <form className="space-y-4" onSubmit={handleEmail}>
@@ -220,28 +208,6 @@ export function AuthScreen() {
                     </select>
                   </div>
                 )}
-                {mode === "sign-up" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <div className="relative">
-                      <UserRound className="absolute left-3 top-3 size-4 text-muted-foreground" />
-                      <Input
-                        id="username"
-                        className="pl-9"
-                        value={username}
-                        onChange={(event) => setUsername(event.target.value)}
-                        placeholder="neural_operator"
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        minLength={3}
-                        maxLength={24}
-                        pattern="[A-Za-z0-9_]{3,24}"
-                        title="Use 3–24 letters, numbers, or underscores."
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
                 <div className="space-y-2">
                   <Label htmlFor="email">Email address</Label>
                   <div className="relative">
@@ -257,7 +223,7 @@ export function AuthScreen() {
                     />
                   </div>
                 </div>
-                {mode !== "forgot" && (
+                {mode === "sign-in" && (
                   <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
                     <div className="relative">
@@ -299,33 +265,18 @@ export function AuthScreen() {
                     >
                       {message}
                     </p>
-                    {mode === "sign-up" && (
-                      <button
-                        type="button"
-                        className="text-sm text-primary hover:underline"
-                        onClick={() => {
-                          setMode("sign-in");
-                          setMessage("");
-                          setError("");
-                        }}
-                      >
-                        Back to email sign in
-                      </button>
-                    )}
                   </div>
                 )}
                 <Button className="w-full" disabled={loading} size="lg">
                   {loading
                     ? "Connecting…"
-                    : mode === "sign-up"
-                      ? "Create Account"
-                      : mode === "forgot"
-                        ? "Send recovery link"
-                        : "Enter NIGHTMARE"}
+                    : mode === "forgot"
+                      ? "Send recovery link"
+                      : "Enter NIGHTMARE"}
                   <ArrowRight className="size-4" />
                 </Button>
               </form>
-              {mode !== "forgot" && (
+              {mode === "sign-in" && (
                 <>
                   <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
                     <span className="h-px flex-1 bg-border" />
@@ -358,16 +309,31 @@ export function AuthScreen() {
                       <GoogleMark />
                       Continue with Google
                     </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      disabled={loading}
-                      onClick={() => void handleLovableOAuth()}
-                    >
-                      <LovableMark className="size-[18px]" />
-                      Continue with Lovable
-                    </Button>
+                    {embedded && standaloneLovableUrl ? (
+                      <Button
+                        asChild
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        disabled={loading}
+                      >
+                        <a href={standaloneLovableUrl} target="_blank" rel="noopener noreferrer">
+                          <LovableMark className="size-[18px]" />
+                          Continue with Lovable
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        disabled={loading}
+                        onClick={() => void handleLovableOAuth()}
+                      >
+                        <LovableMark className="size-[18px]" />
+                        Continue with Lovable
+                      </Button>
+                    )}
                   </div>
                 </>
               )}
@@ -382,32 +348,6 @@ export function AuthScreen() {
                       }}
                     >
                       Forgot password?
-                    </button>
-                    <div className="mt-3">
-                      New to NIGHTMARE?{" "}
-                      <button
-                        className="text-foreground hover:text-primary"
-                        onClick={() => {
-                          setMode("sign-up");
-                          setError("");
-                        }}
-                      >
-                        Create an account
-                      </button>
-                    </div>
-                  </>
-                )}
-                {mode === "sign-up" && (
-                  <>
-                    Already have an account?{" "}
-                    <button
-                      className="text-primary hover:underline"
-                      onClick={() => {
-                        setMode("sign-in");
-                        setError("");
-                      }}
-                    >
-                      Sign in
                     </button>
                   </>
                 )}

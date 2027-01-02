@@ -27,6 +27,25 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const EXPLICIT_SIGN_OUT_KEY = "nightmare-explicit-sign-out";
+
+function hasExplicitSignOut() {
+  try {
+    return localStorage.getItem(EXPLICIT_SIGN_OUT_KEY) === "true";
+  } catch (error) {
+    console.warn("[NIGHTMARE Auth] Could not read the sign-out preference.", error);
+    return false;
+  }
+}
+
+function setExplicitSignOut(value: boolean) {
+  try {
+    if (value) localStorage.setItem(EXPLICIT_SIGN_OUT_KEY, "true");
+    else localStorage.removeItem(EXPLICIT_SIGN_OUT_KEY);
+  } catch (error) {
+    console.warn("[NIGHTMARE Auth] Could not save the sign-out preference.", error);
+  }
+}
 
 async function readProfile(userId: string | undefined): Promise<ProfileState> {
   if (!userId) return { profile: null, isAdmin: false };
@@ -73,7 +92,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const metadata = nextSession.user.user_metadata;
         rememberAccount(
           nextSession.user.email,
-          metadata.display_name ?? metadata.username ?? metadata.full_name ?? metadata.name,
+          metadata["display_name"] ??
+            metadata["username"] ??
+            metadata["full_name"] ??
+            metadata["name"],
         );
       }
       try {
@@ -91,7 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "SIGNED_IN") setExplicitSignOut(false);
       const requestId = ++profileRequest.current;
       setSession(nextSession);
       setLoading(true);
@@ -106,11 +129,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: sessionData, error } = await supabase.auth.getSession();
         if (error) throw error;
         if (!active || requestId !== profileRequest.current) return;
-        setSession(sessionData.session);
-        await applySession(sessionData.session, requestId);
+        if (sessionData.session) {
+          setSession(sessionData.session);
+          await applySession(sessionData.session, requestId);
+          return;
+        }
+        if (hasExplicitSignOut()) {
+          setLoading(false);
+          return;
+        }
+        const { data: guestData, error: guestError } = await supabase.auth.signInAnonymously({
+          options: { data: { display_name: "Guest", username: "guest" } },
+        });
+        if (guestError) {
+          throw new Error(
+            `Could not create a guest account. Enable anonymous sign-ins in Supabase Auth settings. ${guestError.message}`,
+          );
+        }
+        if (!guestData.session) throw new Error("Guest account sign-in did not return a session.");
+        if (!active) return;
+        const guestRequestId = profileRequest.current;
+        setSession(guestData.session);
+        await applySession(guestData.session, guestRequestId);
       } catch (error) {
         if (!active || requestId !== profileRequest.current) return;
         console.error("[NIGHTMARE Auth] Could not restore the saved session.", error);
+        toast.error(error instanceof Error ? error.message : "Could not create a guest account.");
         setSession(null);
         setProfile(null);
         setIsAdmin(false);
@@ -126,15 +170,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    setExplicitSignOut(true);
     try {
       const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      if (error) {
+        setExplicitSignOut(false);
+        throw error;
+      }
       profileRequest.current += 1;
       setSession(null);
       setProfile(null);
       setIsAdmin(false);
       setLoading(false);
     } catch (error) {
+      setExplicitSignOut(false);
       console.error("[NIGHTMARE Auth] Sign out failed.", error);
       toast.error(error instanceof Error ? error.message : "Sign out failed. Please try again.");
     }

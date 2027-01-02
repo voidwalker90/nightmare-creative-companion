@@ -3,18 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rememberAccount } from "@/lib/remembered-accounts";
 
 const mocks = vi.hoisted(() => ({
-  navigate: vi.fn(),
-  signUp: vi.fn(),
+  signInWithPassword: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
   signInWithOAuth: vi.fn(),
   lovableSignInWithOAuth: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  useNavigate: () => mocks.navigate,
-}));
-
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { auth: { signUp: mocks.signUp, signInWithOAuth: mocks.signInWithOAuth } },
+  supabase: {
+    auth: {
+      signInWithPassword: mocks.signInWithPassword,
+      resetPasswordForEmail: mocks.resetPasswordForEmail,
+      signInWithOAuth: mocks.signInWithOAuth,
+    },
+  },
 }));
 
 vi.mock("@/integrations/lovable", () => ({
@@ -23,27 +25,15 @@ vi.mock("@/integrations/lovable", () => ({
 
 import { AuthScreen } from "@/components/auth-screen";
 
-function openRegistration() {
-  render(<AuthScreen />);
-  fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
-  fireEvent.change(screen.getByLabelText("Username"), {
-    target: { value: "nightmare_user" },
-  });
-  fireEvent.change(screen.getByLabelText("Email address"), {
-    target: { value: "user@example.com" },
-  });
-  fireEvent.change(screen.getByLabelText("Password"), {
-    target: { value: "strong-password" },
-  });
-}
-
-describe("email registration", () => {
+describe("authentication screen", () => {
   beforeEach(() => {
-    mocks.navigate.mockReset();
-    mocks.signUp.mockReset();
+    mocks.signInWithPassword.mockReset();
+    mocks.resetPasswordForEmail.mockReset();
     mocks.signInWithOAuth.mockReset();
     mocks.lovableSignInWithOAuth.mockReset();
     mocks.signInWithOAuth.mockResolvedValue({ tokens: null, error: null, redirected: true });
+    mocks.signInWithPassword.mockResolvedValue({ error: null });
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -53,7 +43,10 @@ describe("email registration", () => {
     });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    window.history.replaceState(window.history.state, "", "/");
+    vi.unstubAllGlobals();
+  });
 
   it.each(["google", "github"] as const)(
     "uses Supabase OAuth and returns %s sign in to the desktop route",
@@ -92,55 +85,77 @@ describe("email registration", () => {
     );
   });
 
-  it("creates the account with the username and opens the dashboard when Supabase returns a session", async () => {
-    mocks.signUp.mockResolvedValue({
-      data: { session: { access_token: "test-session" }, user: null },
-      error: null,
+  it("starts Lovable sign-in automatically in the standalone tab", async () => {
+    window.history.replaceState(window.history.state, "", "/desktop?startLovableOAuth=1");
+    render(<AuthScreen />);
+
+    await waitFor(() =>
+      expect(mocks.lovableSignInWithOAuth).toHaveBeenCalledWith("lovable", {
+        redirect_uri: `${window.location.origin}/desktop`,
+      }),
+    );
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens Lovable sign-in in a standalone tab from an embedded preview", () => {
+    const originalTop = Object.getOwnPropertyDescriptor(window, "top");
+    Object.defineProperty(window, "top", { configurable: true, value: {} });
+
+    try {
+      render(<AuthScreen />);
+
+      expect(screen.getByRole("link", { name: "Continue with Lovable" })).toHaveAttribute(
+        "href",
+        `${window.location.origin}/desktop?startLovableOAuth=1`,
+      );
+      expect(screen.getByRole("link", { name: "Continue with Lovable" })).toHaveAttribute(
+        "target",
+        "_blank",
+      );
+    } finally {
+      if (originalTop) Object.defineProperty(window, "top", originalTop);
+    }
+  });
+
+  it("does not offer public sign-up", () => {
+    render(<AuthScreen />);
+
+    expect(screen.queryByRole("button", { name: /create an account/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /create account/i })).not.toBeInTheDocument();
+  });
+
+  it("signs in an existing email account", async () => {
+    render(<AuthScreen />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "user@example.com" },
     });
-    openRegistration();
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "strong-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enter NIGHTMARE" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
-
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/desktop" }));
-    expect(mocks.signUp).toHaveBeenCalledWith(
-      expect.objectContaining({
+    await waitFor(() =>
+      expect(mocks.signInWithPassword).toHaveBeenCalledWith({
         email: "user@example.com",
-        options: expect.objectContaining({
-          data: { display_name: "nightmare_user", username: "nightmare_user" },
-        }),
+        password: "strong-password",
       }),
     );
   });
 
-  it("does not claim immediate registration when email confirmation prevents a session", async () => {
-    mocks.signUp.mockResolvedValue({
-      data: { session: null, user: { id: "pending-user" } },
-      error: null,
+  it("sends password recovery to the reset route", async () => {
+    render(<AuthScreen />);
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "user@example.com" },
     });
-    openRegistration();
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send recovery link" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
-
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Check your email to confirm your account",
+    await waitFor(() =>
+      expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith("user@example.com", {
+        redirectTo: `${window.location.origin}/reset-password`,
+      }),
     );
-    expect(mocks.navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Back to email sign in" }));
-    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Email address")).toHaveValue("user@example.com");
-  });
-
-  it("shows Supabase registration failures without navigating", async () => {
-    mocks.signUp.mockResolvedValue({
-      data: { session: null, user: null },
-      error: new Error("Signup is unavailable"),
-    });
-    openRegistration();
-
-    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Signup is unavailable");
-    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(await screen.findByRole("status")).toHaveTextContent("Recovery link sent");
   });
 
   it("remembers multiple accounts locally and greets the selected account", async () => {

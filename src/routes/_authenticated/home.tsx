@@ -62,7 +62,7 @@ function HomePage() {
       <div className="pointer-events-none absolute -left-24 bottom-0 size-72 rounded-full bg-primary/5 blur-3xl" />
       <div className="relative mx-auto max-w-6xl">
         <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-neon"><Sparkles className="size-3" /> Neural command center</div>
-        <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Welcome back, <span className="text-gradient">{profile?.display_name || "Operator"}</span>.</h1>
+        <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight sm:text-5xl">Welcome back, <span className="text-gradient">{profile?.display_name || (typeof user?.user_metadata["display_name"] === "string" ? user.user_metadata["display_name"] : "Operator")}</span>.</h1>
         <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Browse the web, create with intelligence, and enter your gaming grid — all from one private workspace.</p>
         <form onSubmit={submitSearch} className="glass-panel neon-border mt-8 max-w-3xl rounded-2xl p-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

@@ -111,33 +111,34 @@ export function AuthScreen() {
     }
   };
 
-  const handleOAuth = async (provider: "google" | "lovable") => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: `${window.location.origin}/desktop`,
-      });
-      if (result.error) setError(result.error.message);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "OAuth sign in failed. Try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGitHubOAuth = async () => {
+  const handleOAuth = async (provider: "google" | "github") => {
     setLoading(true);
     setError("");
     setMessage("");
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "github",
+        provider,
         options: { redirectTo: `${window.location.origin}/desktop` },
       });
       if (oauthError) throw oauthError;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "GitHub sign in failed. Try again.");
+      setError(caught instanceof Error ? caught.message : `${provider} sign in failed. Try again.`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLovableOAuth = async () => {
+    setLoading(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await lovable.auth.signInWithOAuth("lovable", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) throw result.error;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Lovable sign in failed. Try again.");
       setLoading(false);
     }
   };
@@ -336,7 +337,7 @@ export function AuthScreen() {
                       variant="outline"
                       className="w-full"
                       disabled={loading}
-                      onClick={() => void handleGitHubOAuth()}
+                      onClick={() => void handleOAuth("github")}
                     >
                       <Github className="size-[18px]" />
                       Continue with GitHub
@@ -361,7 +362,7 @@ export function AuthScreen() {
                       variant="outline"
                       className="w-full"
                       disabled={loading}
-                      onClick={() => void handleOAuth("lovable")}
+                      onClick={() => void handleLovableOAuth()}
                     >
                       <LovableMark className="size-[18px]" />
                       Continue with Lovable

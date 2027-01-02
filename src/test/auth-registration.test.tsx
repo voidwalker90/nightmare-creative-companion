@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   signUp: vi.fn(),
   signInWithOAuth: vi.fn(),
+  lovableSignInWithOAuth: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -13,11 +14,11 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { auth: { signUp: mocks.signUp } },
+  supabase: { auth: { signUp: mocks.signUp, signInWithOAuth: mocks.signInWithOAuth } },
 }));
 
 vi.mock("@/integrations/lovable", () => ({
-  lovable: { auth: { signInWithOAuth: mocks.signInWithOAuth } },
+  lovable: { auth: { signInWithOAuth: mocks.lovableSignInWithOAuth } },
 }));
 
 import { AuthScreen } from "@/components/auth-screen";
@@ -41,6 +42,7 @@ describe("email registration", () => {
     mocks.navigate.mockReset();
     mocks.signUp.mockReset();
     mocks.signInWithOAuth.mockReset();
+    mocks.lovableSignInWithOAuth.mockReset();
     mocks.signInWithOAuth.mockResolvedValue({ tokens: null, error: null, redirected: true });
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
@@ -53,15 +55,25 @@ describe("email registration", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("returns Google OAuth callbacks to the desktop route", () => {
-    render(<AuthScreen />);
+  it.each(["google", "github"] as const)(
+    "uses Supabase OAuth and returns %s sign in to the desktop route",
+    async (provider) => {
+      render(<AuthScreen />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: provider === "google" ? "Continue with Google" : "Continue with GitHub",
+        }),
+      );
 
-    expect(mocks.signInWithOAuth).toHaveBeenCalledWith("google", {
-      redirect_uri: `${window.location.origin}/desktop`,
-    });
-  });
+      await waitFor(() =>
+        expect(mocks.signInWithOAuth).toHaveBeenCalledWith({
+          provider,
+          options: { redirectTo: `${window.location.origin}/desktop` },
+        }),
+      );
+    },
+  );
 
   it("creates the account with the username and opens the dashboard when Supabase returns a session", async () => {
     mocks.signUp.mockResolvedValue({

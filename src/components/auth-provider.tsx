@@ -11,6 +11,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { isAuthorizedAdminIdentity } from "@/lib/admin-access";
 import { rememberAccount } from "@/lib/remembered-accounts";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -47,17 +48,13 @@ function setExplicitSignOut(value: boolean) {
   }
 }
 
-async function readProfile(userId: string | undefined): Promise<ProfileState> {
-  if (!userId) return { profile: null, isAdmin: false };
-  const [profileResult, rolesResult] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-    supabase.from("user_roles").select("role").eq("user_id", userId),
-  ]);
+async function readProfile(user: User | null): Promise<ProfileState> {
+  if (!user) return { profile: null, isAdmin: false };
+  const profileResult = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (profileResult.error) throw profileResult.error;
-  if (rolesResult.error) throw rolesResult.error;
   return {
     profile: profileResult.data ?? null,
-    isAdmin: rolesResult.data.some((role) => role.role === "admin"),
+    isAdmin: isAuthorizedAdminIdentity(user.email, user.is_anonymous, user.email_confirmed_at),
   };
 }
 
@@ -73,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
-      const next = await readProfile(data.session?.user.id);
+      const next = await readProfile(data.session?.user ?? null);
       if (requestId !== profileRequest.current) return;
       setProfile(next.profile);
       setIsAdmin(next.isAdmin);
@@ -99,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       }
       try {
-        const next = await readProfile(nextSession?.user.id);
+        const next = await readProfile(nextSession?.user ?? null);
         if (!active || requestId !== profileRequest.current) return;
         setProfile(next.profile);
         setIsAdmin(next.isAdmin);

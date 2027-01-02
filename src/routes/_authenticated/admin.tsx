@@ -6,12 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  getAdminDashboard,
-  setUserRole,
-  setUserSuspended,
-  updateSystemSettings,
-} from "@/lib/admin.functions";
+import { getAdminDashboard, setUserSuspended, updateSystemSettings } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — NIGHTMARE ∞" }] }),
@@ -40,11 +35,6 @@ function AdminPage() {
   const suspend = useMutation({
     mutationFn: (input: { userId: string; suspended: boolean }) =>
       setUserSuspended({ data: input }),
-    onSuccess: refresh,
-    onError: (error) => toast.error(error.message),
-  });
-  const role = useMutation({
-    mutationFn: (input: { userId: string; role: "admin" | "user" }) => setUserRole({ data: input }),
     onSuccess: refresh,
     onError: (error) => toast.error(error.message),
   });
@@ -122,7 +112,8 @@ function AdminPage() {
           <div className="mb-4">
             <h2 className="font-display text-base font-semibold">User management</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Roles and account suspension are enforced by server-side administrator checks.
+              Only the designated owner accounts can access administration. Account suspension is
+              enforced by server-side administrator checks.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -147,19 +138,6 @@ function AdminPage() {
                     <td className="p-3 text-xs">{new Date(user.createdAt).toLocaleDateString()}</td>
                     <td className="p-3">{user.suspended ? "Suspended" : "Active"}</td>
                     <td className="flex gap-2 p-3">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={role.isPending}
-                        onClick={() =>
-                          role.mutate({
-                            userId: user.id,
-                            role: user.role === "admin" ? "user" : "admin",
-                          })
-                        }
-                      >
-                        {user.role === "admin" ? "Remove admin" : "Make admin"}
-                      </Button>
                       <Button
                         size="sm"
                         variant="outline"

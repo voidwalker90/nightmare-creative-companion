@@ -75,6 +75,23 @@ describe("email registration", () => {
     },
   );
 
+  it("returns Lovable sign-in to the desktop route", async () => {
+    mocks.lovableSignInWithOAuth.mockResolvedValue({
+      tokens: null,
+      error: null,
+      redirected: true,
+    });
+    render(<AuthScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Lovable" }));
+
+    await waitFor(() =>
+      expect(mocks.lovableSignInWithOAuth).toHaveBeenCalledWith("lovable", {
+        redirect_uri: `${window.location.origin}/desktop`,
+      }),
+    );
+  });
+
   it("creates the account with the username and opens the dashboard when Supabase returns a session", async () => {
     mocks.signUp.mockResolvedValue({
       data: { session: { access_token: "test-session" }, user: null },

@@ -134,11 +134,12 @@ export function AuthScreen() {
     setMessage("");
     try {
       const result = await lovable.auth.signInWithOAuth("lovable", {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/desktop`,
       });
       if (result.error) throw result.error;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Lovable sign in failed. Try again.");
+    } finally {
       setLoading(false);
     }
   };

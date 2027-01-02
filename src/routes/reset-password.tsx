@@ -28,7 +28,16 @@ function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
-    setValid(new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery");
+    const hashType = new URLSearchParams(window.location.hash.slice(1)).get("type");
+    const queryType = new URLSearchParams(window.location.search).get("type");
+    setValid(hashType === "recovery" || queryType === "recovery");
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) setValid(true);
+    });
+    return () => subscription.unsubscribe();
   }, []);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
